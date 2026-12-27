@@ -3,7 +3,7 @@
 This repository contains the initial database migration and a read-only verification script:
 
 - `supabase/migrations/001_prime_backend.sql` — creates staff, properties, property photos, enquiries, audit events, security policies and the public property-photo bucket.
-- `supabase/verify_setup.sql` — checks that the expected tables, bucket and row-level security policies exist. It does not change data.
+- `supabase/migrations/002_property_photo_safeguards.sql` — serializes photo inserts per property, enforces the ten-photo maximum in PostgreSQL, and grants staff photo-metadata read access.\n- `supabase/functions/manage-property-photos/index.ts` — authenticated Edge Function for photo uploads and removal; validates image MIME type, file signature, size, staff membership and photo count.\n- `supabase/verify_setup.sql` — checks that the expected tables, bucket and row-level security policies exist. It does not change data.
 
 ## Current setup status
 
@@ -23,8 +23,8 @@ values ('REPLACE-WITH-AUTH-USER-UUID', 'owner');
 ```
 
 6. Verify that an unauthenticated visitor cannot read enquiries, create/update properties, or upload/delete photos.
-7. Configure an Edge Function or trusted server endpoint for photo uploads and enquiry rate limiting. Enforce the 10-photo limit server-side.
-8. Keep the Supabase service-role key private. Only the project URL and anon/publishable key may be used by a browser client, and only with these database/storage policies enabled.
+7. Run `supabase/migrations/002_property_photo_safeguards.sql` in the SQL Editor.\n8. Deploy the `manage-property-photos` Edge Function from `supabase/functions/manage-property-photos/index.ts`. Set its `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` secrets in the Supabase Edge Function secrets settings. Keep the service-role key only in Supabase secrets; never put it in website files or chat. Leave JWT verification enabled.\n9. Test uploads using JPG, PNG and WebP files, an invalid file, a file larger than 8 MB, and an attempt to exceed ten photos. The database trigger also enforces the ten-photo cap.
+10. Keep the Supabase service-role key private. Only the project URL and anon/publishable key may be used by a browser client, and only with these database/storage policies enabled.
 
 ## Important
 
