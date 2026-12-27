@@ -260,6 +260,11 @@
     const propertyTitles=new Map((propertyData||[]).map(p=>[p.id,p.title]));
     enquiryRecords=(data||[]).map(e=>({...e,property_title:e.property_id?propertyTitles.get(e.property_id)||"Linked property":null}));
     $("enquiryCount").textContent=enquiryRecords.length;
+    const countStatus=(status)=>enquiryRecords.filter(e=>(e.status||"new")===status).length;
+    $("newEnquiryCount").textContent=countStatus("new");
+    $("contactedEnquiryCount").textContent=countStatus("contacted");
+    $("viewingEnquiryCount").textContent=countStatus("viewing");
+    $("closedEnquiryCount").textContent=countStatus("closed");
     renderEnquiries();
   }
   $("whatsappEnquiryForm").addEventListener("submit",async e=>{
