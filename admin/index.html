@@ -123,7 +123,7 @@
             <div class="grid"><div><label for="dealAmount">Deal value (sale price or monthly rent)</label><input id="dealAmount" type="number" min="0.01" step="0.01" required></div><div><label for="dealCurrency">Currency</label><select id="dealCurrency"><option value="ZMW">ZMW (K)</option><option value="USD">USD ($)</option></select></div></div>
             <label for="dealCommission">PRIME commission actually received (optional)</label><input id="dealCommission" type="number" min="0" step="0.01" placeholder="Leave blank if not yet received">
             <label for="dealNotes">Notes (optional)</label><textarea id="dealNotes" maxlength="2000" placeholder="Agreement reference or relevant notes"></textarea>
-            <button type="submit">Save completed deal</button>
+            <div class="row"><button type="submit">Save completed deal</button><button id="cancelDealEdit" type="button" class="light hidden">Cancel editing</button></div>
           </form><div id="dealMessage" aria-live="polite"></div>
         </section>
         <section class="item"><h2>Recorded deal performance</h2><div id="dealTotals" class="grid" aria-live="polite"></div><div id="dealsList"></div></section>
@@ -171,7 +171,7 @@
     script.onload=function(){
       if(!window.supabase||!window.supabase.createClient){load(index+1);return;}
       var app=document.createElement("script");
-      app.src="./admin.js?v=164";
+      app.src="./admin.js?v=165";
       app.onerror=function(){
         var box=document.getElementById("loginMessage");
         if(box){box.className="notice error";box.textContent="PRIME sign-in could not load. Please reload the page or contact support.";}
