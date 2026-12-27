@@ -14,7 +14,15 @@ function escapeHTML(value){
   return String(value ?? "").replace(/[&<>"\']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","\'":"&#39;"}[char]));
 }
 function isSafePropertyPhoto(path){
-  return typeof path === "string" && /^assets\/properties\/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i.test(path) && !path.includes("..");
+  if (typeof path !== "string" || path.includes("..")) return false;
+  if (/^assets\/properties\/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i.test(path)) return true;
+  try {
+    const url = new URL(path);
+    return url.origin === PRIME_SUPABASE_URL &&
+      /^\/storage\/v1\/object\/public\/prime-property-photos\/[A-Za-z0-9._/-]+\.(?:jpe?g|png|webp)$/i.test(url.pathname);
+  } catch {
+    return false;
+  }
 }
 
 async function loadLiveProperties(){
