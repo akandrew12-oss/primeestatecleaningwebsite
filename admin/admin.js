@@ -174,7 +174,7 @@
   }
 
   async function loadEnquiries() {
-    const {data,error}=await db.from("enquiries").select("id,customer_name,phone,email,message,status,created_at").order("created_at",{ascending:false}).limit(100);
+    const {data,error}=await db.from("enquiries").select("id,customer_name,phone,email,message,status,source,created_at").order("created_at",{ascending:false}).limit(100);
     if(error) throw error;
     $("enquiryCount").textContent=data.length;
     const host=$("enquiriesList");host.replaceChildren();
@@ -182,6 +182,7 @@
     data.forEach(e=>{
       const card=document.createElement("article");card.className="item";
       const h=document.createElement("h3");h.textContent=e.customer_name+" · "+e.phone;card.append(h);
+      const source=document.createElement("p");source.className="small";source.textContent=(e.source==="whatsapp"?"WhatsApp":"Website")+" enquiry";card.append(source);
       const details=document.createElement("p");details.className="small";details.textContent=[e.email,e.status,new Date(e.created_at).toLocaleString()].filter(Boolean).join(" · ");card.append(details);
       const body=document.createElement("p");body.textContent=e.message||"";card.append(body);
       const select=document.createElement("select");["new","contacted","viewing","closed"].forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;o.selected=s===e.status;select.append(o);});
