@@ -369,6 +369,7 @@
     const propertyTitles=new Map((propertyData||[]).map(p=>[p.id,p.title]));
     enquiryRecords=(data||[]).map(e=>({...e,property_title:e.property_id?propertyTitles.get(e.property_id)||"Linked property":null}));
     $("enquiryCount").textContent=enquiryRecords.length;
+    populateViewingEnquiryOptions();
     const countStatus=(status)=>enquiryRecords.filter(e=>(e.status||"new")===status).length;
     $("newEnquiryCount").textContent=countStatus("new");
     $("contactedEnquiryCount").textContent=countStatus("contacted");
@@ -378,7 +379,599 @@
     renderDailyActivity();
     renderBusinessOverview();
   }
+  function populateViewingEnquiryOptions() {
+    const select=$("viewingEnquiry");
+    if(!select) return;
+    const previous=select.value;
+    select.replaceChildren(new Option("No linked enquiry / walk-in client",""));
+    enquiryRecords.forEach(e=>{
+      const property=e.property_title?" · "+e.property_title:"";
+      select.add(new Option(e.customer_name+" · "+e.phone+property,e.id));
+    });
+    if(enquiryRecords.some(e=>e.id===previous)) select.value=previous;
+  }
+
   function populateViewingPropertyOptions() {
+    const formSelect=$("viewingProperty"), filterSelect=$("viewingPropertyFilter");
+    const previous=formSelect.value, filterPrevious=filterSelect.value;
+    formSelect.replaceChildren(new Option("Choose a property",""));
+    filterSelect.replaceChildren(new Option("All properties","all"));
+    propertyRecords.forEach(p=>{
+      const label=p.title+" · "+p.location;
+      formSelect.add(new Option(label,p.id));
+      filterSelect.add(new Option(label,p.id));
+    });
+    if(propertyRecords.some(p=>p.id===previous)) formSelect.value=previous;
+    if(propertyRecords.some(p=>p.id===filterPrevious)) filterSelect.value=filterPrevious;
+  }
+
+  function renderViewings() {
+    const propertyFilter=$("viewingPropertyFilter").value, interestFilter=$("viewingInterestFilter").value, followFilter=$("viewingFollowUpFilter").value;
+    const today=localDateKey();
+    const filtered=viewingRecords.filter(v=>{
+      const followState=!v.follow_up_date?"none":v.follow_up_date<=today&&!["successful","lost"].includes(v.outcome)?"due":"upcoming";
+      return (propertyFilter==="all"||v.property_id===propertyFilter)&&(interestFilter==="all"||v.interest_level===interestFilter)&&(followFilter==="all"||followState===followFilter);
+    });
+    $("viewingFilterSummary").textContent="Showing "+filtered.length+" of "+viewingRecords.length+" recorded viewings.";
+    const host=$("viewingsList");host.replaceChildren();
+    if(!filtered.length){host.textContent=viewingRecords.length?"No viewings match these filters.":"No property viewings recorded yet.";return;}
+    const propertyNames=new Map(propertyRecords.map(p=>[p.id,p.title]));
+    filtered.forEach(v=>{
+      const card=document.createElement("article");card.className="item";
+      const h=document.createElement("h3");h.textContent=v.client_name+" · "+v.phone;card.append(h);
+      const property=document.createElement("p");property.className="small";property.textContent="Property: "+(propertyNames.get(v.property_id)||"Property record");card.append(property);
+      const date=document.createElement("p");date.className="small";date.textContent="Viewed: "+new Date(v.viewing_at).toLocaleString()+" · Attended: "+v.attendees_count;card.append(date);
+      const status=document.createElement("p");status.className="small";status.textContent="Interest: "+({interested:"Interested",considering:"Considering",not_interested:"Not interested"}[v.interest_level]||v.interest_level)+" · Outcome: "+({pending:"Pending",offer_made:"Offer made",negotiating:"Negotiating",successful:"Successfully sold/rented",lost:"Not proceeding"}[v.outcome]||v.outcome);card.append(status);
+      if(v.feedback){const feedback=document.createElement("p");feedback.textContent="Feedback: "+v.feedback;card.append(feedback);}
+      if(v.follow_up_date){const follow=document.createElement("p");follow.className="small";const dueState=v.follow_up_date<today&&!["successful","lost"].includes(v.outcome)?"OVERDUE":v.follow_up_date===today&&!["successful","lost"].includes(v.outcome)?"DUE TODAY":"Scheduled";follow.textContent="Follow-up: "+new Date(v.follow_up_date+"T00:00:00").toLocaleDateString()+" · "+dueState;card.append(follow);}
+      if(v.notes){const notes=document.createElement("p");notes.textContent="Notes: "+v.notes;card.append(notes);}
+      const actions=document.createElement("div");actions.className="actions";
+      const digits=String(v.phone||"").replace(/\D/g,"");
+      if(digits){const call=document.createElement("a");call.href="tel:"+digits;call.textContent="Call client";call.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(call);
+        const waNumber=digits.startsWith("0")?(digits.length===10?"260"+digits.slice(1):""):(digits.length>=8&&digits.length<=15?digits:"");
+        if(waNumber){const whatsapp=document.createElement("a");whatsapp.href="https://wa.me/"+waNumber+"?text="+encodeURIComponent("Hello "+v.client_name+", thank you for viewing "+(propertyNames.get(v.property_id)||"the property")+" with PRIME Estate & Cleaning Services. We are following up to hear your feedback and whether you would like to proceed.");whatsapp.target="_blank";whatsapp.rel="noopener";whatsapp.textContent="WhatsApp follow-up";whatsapp.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(whatsapp);}
+      }
+      const copy=document.createElement("button");copy.type="button";copy.className="light";copy.textContent="Copy viewing record";
+      copy.addEventListener("click",async()=>{
+        const text=["PRIME property viewing","Property: "+(propertyNames.get(v.property_id)||""),"Client: "+v.client_name,"Phone: "+v.phone,"Viewing: "+new Date(v.viewing_at).toLocaleString(),"Attendees: "+v.attendees_count,"Interest: "+v.interest_level,"Outcome: "+v.outcome,"Feedback: "+(v.feedback||""),"Follow-up: "+(v.follow_up_date||"Not set"),"Notes: "+(v.notes||"")].join("\n");
+        try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);else{const temp=document.createElement("textarea");temp.value=text;document.body.append(temp);temp.select();if(!document.execCommand("copy"))throw new Error();temp.remove();}copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy viewing record",1800);}catch{alert("Could not copy the viewing record.");}
+      });
+      actions.append(copy);
+      const edit=document.createElement("button");edit.type="button";edit.className="light";edit.textContent="Edit viewing record";
+      edit.addEventListener("click",()=>{
+        const form=$("viewingForm");
+        form.dataset.editId=v.id;
+        $("viewingProperty").value=v.property_id;
+        $("viewingEnquiry").value=v.enquiry_id||"";
+        $("viewingClientName").value=v.client_name||"";
+        $("viewingPhone").value=v.phone||"";
+        const viewed=new Date(v.viewing_at);
+        $("viewingDate").value=new Date(viewed.getTime()-viewed.getTimezoneOffset()*60000).toISOString().slice(0,16);
+        $("viewingAttendees").value=v.attendees_count||1;
+        $("viewingInterest").value=v.interest_level||"considering";
+        $("viewingOutcome").value=v.outcome||"pending";
+        $("viewingFollowUp").value=v.follow_up_date||"";
+        $("viewingFeedback").value=v.feedback||"";
+        $("viewingNotes").value=v.notes||"";
+        form.querySelector('button[type="submit"]').textContent="Update viewing record";
+        show("cancelViewingEdit");
+        form.scrollIntoView({behavior:"smooth",block:"center"});
+      });
+      actions.append(edit);card.append(actions);host.append(card);
+    });
+  }
+
+  function renderViewingReport() {
+    const today=localDateKey();
+    const total=viewingRecords.length;
+    const interested=viewingRecords.filter(v=>v.interest_level==="interested").length;
+    const offers=viewingRecords.filter(v=>["offer_made","negotiating"].includes(v.outcome)).length;
+    const successful=viewingRecords.filter(v=>v.outcome==="successful").length;
+    const followUps=viewingRecords.filter(v=>v.follow_up_date&&v.follow_up_date<=today&&!["successful","lost"].includes(v.outcome)).length;
+    const totals=$("viewingReportTotals");
+    if(!totals||!$("viewingReportList")) return;
+    totals.replaceChildren();
+    [["Total viewings",total],["Interested clients",interested],["Offers / negotiations",offers],["Successful deals",successful],["Follow-ups due",followUps]].forEach(([label,value])=>{
+      const box=document.createElement("div");box.className="item";
+      const name=document.createElement("div");name.className="small";name.textContent=label;
+      const count=document.createElement("div");count.className="stat";count.textContent=value;
+      box.append(name,count);totals.append(box);
+    });
+    const host=$("viewingReportList");host.replaceChildren();
+    if(!propertyRecords.length){host.textContent="Add a property to start tracking its viewing performance.";return;}
+    propertyRecords.forEach(p=>{
+      const rows=viewingRecords.filter(v=>v.property_id===p.id);
+      const count=rows.length;
+      const interestedCount=rows.filter(v=>v.interest_level==="interested").length;
+      const offerCount=rows.filter(v=>["offer_made","negotiating"].includes(v.outcome)).length;
+      const successCount=rows.filter(v=>v.outcome==="successful").length;
+      const dueCount=rows.filter(v=>v.follow_up_date&&v.follow_up_date<=today&&!["successful","lost"].includes(v.outcome)).length;
+      const card=document.createElement("article");card.className="item";
+      const heading=document.createElement("h3");heading.textContent=p.title;card.append(heading);
+      const location=document.createElement("p");location.className="small";location.textContent=[p.location,p.transaction==="rent"?"For rent":"For sale"].filter(Boolean).join(" · ");card.append(location);
+      const metrics=document.createElement("p");metrics.className="small";
+      metrics.textContent="Viewings: "+count+" · Interested: "+interestedCount+" · Offers / negotiations: "+offerCount+" · Successful: "+successCount+" · Follow-ups due: "+dueCount;
+      card.append(metrics);
+      const button=document.createElement("button");button.type="button";button.className="light";button.textContent="View client records";
+      button.addEventListener("click",()=>{$("viewingPropertyFilter").value=p.id;$("viewingInterestFilter").value="all";$("viewingFollowUpFilter").value="all";renderViewings();$("viewingsList").scrollIntoView({behavior:"smooth",block:"start"});});
+      card.append(button);host.append(card);
+    });
+  }
+
+  async function loadViewings() {
+    const {data,error}=await db.from("property_viewings").select("id,property_id,enquiry_id,client_name,phone,viewing_at,attendees_count,interest_level,feedback,follow_up_date,outcome,notes,created_at").order("viewing_at",{ascending:false});
+    if(error) throw error;
+    viewingRecords=data||[];
+    $("viewingCount").textContent=viewingRecords.length;
+    populateViewingPropertyOptions();
+    populateViewingEnquiryOptions();
+    renderViewings();
+    renderProperties();
+    renderViewingReport();
+    renderDailyActivity();
+    renderBusinessOverview();
+  }
+
+  $("openPriorityEnquiries").addEventListener("click",()=>{
+    activateTab("enquiries");
+    $("enquiryStatusFilter").value="new";
+    $("enquirySearch").value="";
+    renderEnquiries();
+    $("enquiriesView").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+
+  $("refreshBusinessOverview").addEventListener("click",async()=>{
+    const button=$("refreshBusinessOverview");button.disabled=true;button.textContent="Refreshing…";
+    try { await Promise.all([loadProperties(),loadEnquiries(),loadViewings()]); }
+    catch(error) { alert("Could not refresh the business overview: "+formatError(error)); }
+    finally { button.disabled=false;button.textContent="Refresh overview"; }
+  });
+
+  $("viewingEnquiry").addEventListener("change",()=>{
+    const enquiry=enquiryRecords.find(e=>e.id===$("viewingEnquiry").value);
+    if(!enquiry) return;
+    $("viewingClientName").value=enquiry.customer_name||"";
+    $("viewingPhone").value=enquiry.phone||"";
+    if(enquiry.property_id&&propertyRecords.some(p=>p.id===enquiry.property_id)) $("viewingProperty").value=enquiry.property_id;
+  });
+
+  $("viewingForm").addEventListener("submit",async e=>{
+    e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),editId=form.dataset.editId;
+    submit.disabled=true;message("viewingMessage",editId?"Updating viewing record…":"Saving viewing record…");
+    const payload={
+      property_id:$("viewingProperty").value,
+      enquiry_id:$("viewingEnquiry").value||null,
+      client_name:$("viewingClientName").value.trim(),
+      phone:$("viewingPhone").value.trim(),
+      viewing_at:new Date($("viewingDate").value).toISOString(),
+      attendees_count:Number($("viewingAttendees").value),
+      interest_level:$("viewingInterest").value,
+      outcome:$("viewingOutcome").value,
+      follow_up_date:$("viewingFollowUp").value||null,
+      feedback:$("viewingFeedback").value.trim()||null,
+      notes:$("viewingNotes").value.trim()||null,
+      recorded_by:currentUser?.id||null
+    };
+    try{
+      const result=editId
+        ? await db.from("property_viewings").update(payload).eq("id",editId)
+        : await db.from("property_viewings").insert(payload);
+      if(result.error)throw result.error;
+      form.reset();delete form.dataset.editId;$("viewingAttendees").value="1";$("viewingEnquiry").value="";$("viewingDate").value="";
+      submit.textContent="Save viewing record";hide("cancelViewingEdit");
+      message("viewingMessage",editId?"Viewing record updated successfully.":"Viewing record saved successfully.");
+      await loadViewings();
+    }catch(error){message("viewingMessage",formatError(error),true);}
+    finally{submit.disabled=false;}
+  });
+
+  $("whatsappEnquiryForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const form=e.currentTarget;
+    const submit=form.querySelector('button[type="submit"]');
+    submit.disabled=true;
+    message("whatsappEnquiryMessage","Saving WhatsApp enquiry…");
+    const payload={
+      customer_name:$("waCustomerName").value.trim(),
+      phone:$("waPhone").value.trim(),
+      message:$("waMessage").value.trim(),
+      source:"whatsapp",
+      status:"new"
+    };
+    try {
+      const {error}=await db.from("enquiries").insert(payload);
+      if(error) throw error;
+      form.reset();
+      message("whatsappEnquiryMessage","WhatsApp enquiry saved successfully.");
+      await loadEnquiries();
+    } catch(error) {
+      message("whatsappEnquiryMessage",formatError(error),true);
+    } finally {
+      submit.disabled=false;
+    }
+  });
+
+  function activateTab(tab) {
+    ["properties","enquiries","viewings","add"].forEach(t=>{ $(t+"View").classList.toggle("hidden",t!==tab); });
+    document.querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("active",b.dataset.tab===tab);b.classList.toggle("light",b.dataset.tab!==tab);});
+  }
+
+  $("loginForm").addEventListener("submit",async e=>{
+    e.preventDefault();message("loginMessage","Signing in…");
+    const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    if(error){message("loginMessage",formatError(error),true);return;}
+    try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(err){hide("mfaPanel");hide("appPanel");show("loginPanel");message("loginMessage","Sign-in succeeded, but the dashboard could not load: "+formatError(err),true);}
+  });
+  $("mfaForm").addEventListener("submit",async e=>{e.preventDefault();message("mfaMessage","Verifying…");try{await finishMfa($("mfaCode").value.trim());}catch(err){message("mfaMessage",formatError(err),true);}});
+  $("propertyForm").addEventListener("submit",async e=>{
+    e.preventDefault();const form=e.currentTarget;const editId=form.dataset.editId;
+    const payload={title:$("title").value.trim(),transaction:$("transaction").value,property_type:$("propertyType").value,location:$("location").value.trim(),price_label:$("price").value.trim(),size_value:$("size").value?Number($("size").value):null,size_unit:$("sizeUnit").value,bedrooms:$("bedrooms").value===""?null:Number($("bedrooms").value),bathrooms:$("bathrooms").value===""?null:Number($("bathrooms").value),description:$("description").value.trim(),status:$("status").value};
+    message("propertyMessage","Saving property…");
+    const result=editId
+      ? await db.from("properties").update(payload).eq("id",editId).select("id").single()
+      : await db.from("properties").insert(payload).select("id").single();
+    if(result.error){message("propertyMessage",formatError(result.error),true);return;}
+    form.dataset.editId=result.data.id;
+    currentPhotoPropertyId=result.data.id;
+    show("photoPanel");
+    message("propertyMessage","Property saved. You can now upload its photographs below.");
+    activateTab("add");
+    await Promise.all([loadProperties(),loadPropertyPhotos(currentPhotoPropertyId)]);
+  });
+  $("uploadPhotos").addEventListener("click",uploadPropertyPhotos);
+  document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab)));
+  $("refreshProperties").addEventListener("click",()=>loadProperties().catch(e=>alert(formatError(e))));
+  $("refreshEnquiries").addEventListener("click",()=>loadEnquiries().catch(e=>alert(formatError(e))));
+  $("refreshViewings").addEventListener("click",()=>loadViewings().catch(e=>alert(formatError(e))));
+  $("refreshActivity").addEventListener("click",async()=>{try{await Promise.all([loadEnquiries(),loadViewings()]);}catch(e){alert(formatError(e));}});
+  $("cancelViewingEdit").addEventListener("click",()=>{
+    const form=$("viewingForm");form.reset();delete form.dataset.editId;
+    $("viewingAttendees").value="1";form.querySelector('button[type="submit"]').textContent="Save viewing record";
+    hide("cancelViewingEdit");message("viewingMessage","Editing cancelled.");
+  });
+  ["viewingPropertyFilter","viewingInterestFilter","viewingFollowUpFilter"].forEach(id=>$(id).addEventListener("change",renderViewings));
+  ["enquirySearch","enquiryStatusFilter","enquirySourceFilter"].forEach(id=>$(id).addEventListener(id==="enquirySearch"?"input":"change",renderEnquiries));
+  $("propertySearch").addEventListener("input",renderProperties);
+  ["propertyStatusFilter","propertyTransactionFilter"].forEach(id=>$(id).addEventListener("change",renderProperties));
+  $("signOut").addEventListener("click",async()=>{await db.auth.signOut();currentUser=null;currentPhotoPropertyId=null;hide("appPanel");hide("mfaPanel");show("loginPanel");});
+  db.auth.getSession().then(async({data,error})=>{if(error||!data.session)return;try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(e){message("loginMessage",formatError(e),true);}});
+})();
+
+    const formSelect=$("viewingProperty"), filterSelect=$("viewingPropertyFilter");
+    const previous=formSelect.value, filterPrevious=filterSelect.value;
+    formSelect.replaceChildren(new Option("Choose a property",""));
+    filterSelect.replaceChildren(new Option("All properties","all"));
+    propertyRecords.forEach(p=>{
+      const label=p.title+" · "+p.location;
+      formSelect.add(new Option(label,p.id));
+      filterSelect.add(new Option(label,p.id));
+    });
+    if(propertyRecords.some(p=>p.id===previous)) formSelect.value=previous;
+    if(propertyRecords.some(p=>p.id===filterPrevious)) filterSelect.value=filterPrevious;
+  }
+
+  function renderViewings() {
+    const propertyFilter=$("viewingPropertyFilter").value, interestFilter=$("viewingInterestFilter").value, followFilter=$("viewingFollowUpFilter").value;
+    const today=localDateKey();
+    const filtered=viewingRecords.filter(v=>{
+      const followState=!v.follow_up_date?"none":v.follow_up_date<=today&&!["successful","lost"].includes(v.outcome)?"due":"upcoming";
+      return (propertyFilter==="all"||v.property_id===propertyFilter)&&(interestFilter==="all"||v.interest_level===interestFilter)&&(followFilter==="all"||followState===followFilter);
+    });
+    $("viewingFilterSummary").textContent="Showing "+filtered.length+" of "+viewingRecords.length+" recorded viewings.";
+    const host=$("viewingsList");host.replaceChildren();
+    if(!filtered.length){host.textContent=viewingRecords.length?"No viewings match these filters.":"No property viewings recorded yet.";return;}
+    const propertyNames=new Map(propertyRecords.map(p=>[p.id,p.title]));
+    filtered.forEach(v=>{
+      const card=document.createElement("article");card.className="item";
+      const h=document.createElement("h3");h.textContent=v.client_name+" · "+v.phone;card.append(h);
+      const property=document.createElement("p");property.className="small";property.textContent="Property: "+(propertyNames.get(v.property_id)||"Property record");card.append(property);
+      const date=document.createElement("p");date.className="small";date.textContent="Viewed: "+new Date(v.viewing_at).toLocaleString()+" · Attended: "+v.attendees_count;card.append(date);
+      const status=document.createElement("p");status.className="small";status.textContent="Interest: "+({interested:"Interested",considering:"Considering",not_interested:"Not interested"}[v.interest_level]||v.interest_level)+" · Outcome: "+({pending:"Pending",offer_made:"Offer made",negotiating:"Negotiating",successful:"Successfully sold/rented",lost:"Not proceeding"}[v.outcome]||v.outcome);card.append(status);
+      if(v.feedback){const feedback=document.createElement("p");feedback.textContent="Feedback: "+v.feedback;card.append(feedback);}
+      if(v.follow_up_date){const follow=document.createElement("p");follow.className="small";const dueState=v.follow_up_date<today&&!["successful","lost"].includes(v.outcome)?"OVERDUE":v.follow_up_date===today&&!["successful","lost"].includes(v.outcome)?"DUE TODAY":"Scheduled";follow.textContent="Follow-up: "+new Date(v.follow_up_date+"T00:00:00").toLocaleDateString()+" · "+dueState;card.append(follow);}
+      if(v.notes){const notes=document.createElement("p");notes.textContent="Notes: "+v.notes;card.append(notes);}
+      const actions=document.createElement("div");actions.className="actions";
+      const digits=String(v.phone||"").replace(/\D/g,"");
+      if(digits){const call=document.createElement("a");call.href="tel:"+digits;call.textContent="Call client";call.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(call);
+        const waNumber=digits.startsWith("0")?(digits.length===10?"260"+digits.slice(1):""):(digits.length>=8&&digits.length<=15?digits:"");
+        if(waNumber){const whatsapp=document.createElement("a");whatsapp.href="https://wa.me/"+waNumber+"?text="+encodeURIComponent("Hello "+v.client_name+", thank you for viewing "+(propertyNames.get(v.property_id)||"the property")+" with PRIME Estate & Cleaning Services. We are following up to hear your feedback and whether you would like to proceed.");whatsapp.target="_blank";whatsapp.rel="noopener";whatsapp.textContent="WhatsApp follow-up";whatsapp.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(whatsapp);}
+      }
+      const copy=document.createElement("button");copy.type="button";copy.className="light";copy.textContent="Copy viewing record";
+      copy.addEventListener("click",async()=>{
+        const text=["PRIME property viewing","Property: "+(propertyNames.get(v.property_id)||""),"Client: "+v.client_name,"Phone: "+v.phone,"Viewing: "+new Date(v.viewing_at).toLocaleString(),"Attendees: "+v.attendees_count,"Interest: "+v.interest_level,"Outcome: "+v.outcome,"Feedback: "+(v.feedback||""),"Follow-up: "+(v.follow_up_date||"Not set"),"Notes: "+(v.notes||"")].join("\n");
+        try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);else{const temp=document.createElement("textarea");temp.value=text;document.body.append(temp);temp.select();if(!document.execCommand("copy"))throw new Error();temp.remove();}copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy viewing record",1800);}catch{alert("Could not copy the viewing record.");}
+      });
+      actions.append(copy);
+      const edit=document.createElement("button");edit.type="button";edit.className="light";edit.textContent="Edit viewing record";
+      edit.addEventListener("click",()=>{
+        const form=$("viewingForm");
+        form.dataset.editId=v.id;
+        $("viewingProperty").value=v.property_id;
+        $("viewingClientName").value=v.client_name||"";
+        $("viewingPhone").value=v.phone||"";
+        const viewed=new Date(v.viewing_at);
+        $("viewingDate").value=new Date(viewed.getTime()-viewed.getTimezoneOffset()*60000).toISOString().slice(0,16);
+        $("viewingAttendees").value=v.attendees_count||1;
+        $("viewingInterest").value=v.interest_level||"considering";
+        $("viewingOutcome").value=v.outcome||"pending";
+        $("viewingFollowUp").value=v.follow_up_date||"";
+        $("viewingFeedback").value=v.feedback||"";
+        $("viewingNotes").value=v.notes||"";
+        form.querySelector('button[type="submit"]').textContent="Update viewing record";
+        show("cancelViewingEdit");
+        form.scrollIntoView({behavior:"smooth",block:"center"});
+      });
+      actions.append(edit);card.append(actions);host.append(card);
+    });
+  }
+
+  function renderViewingReport() {
+    const today=localDateKey();
+    const total=viewingRecords.length;
+    const interested=viewingRecords.filter(v=>v.interest_level==="interested").length;
+    const offers=viewingRecords.filter(v=>["offer_made","negotiating"].includes(v.outcome)).length;
+    const successful=viewingRecords.filter(v=>v.outcome==="successful").length;
+    const followUps=viewingRecords.filter(v=>v.follow_up_date&&v.follow_up_date<=today&&!["successful","lost"].includes(v.outcome)).length;
+    const totals=$("viewingReportTotals");
+    if(!totals||!$("viewingReportList")) return;
+    totals.replaceChildren();
+    [["Total viewings",total],["Interested clients",interested],["Offers / negotiations",offers],["Successful deals",successful],["Follow-ups due",followUps]].forEach(([label,value])=>{
+      const box=document.createElement("div");box.className="item";
+      const name=document.createElement("div");name.className="small";name.textContent=label;
+      const count=document.createElement("div");count.className="stat";count.textContent=value;
+      box.append(name,count);totals.append(box);
+    });
+    const host=$("viewingReportList");host.replaceChildren();
+    if(!propertyRecords.length){host.textContent="Add a property to start tracking its viewing performance.";return;}
+    propertyRecords.forEach(p=>{
+      const rows=viewingRecords.filter(v=>v.property_id===p.id);
+      const count=rows.length;
+      const interestedCount=rows.filter(v=>v.interest_level==="interested").length;
+      const offerCount=rows.filter(v=>["offer_made","negotiating"].includes(v.outcome)).length;
+      const successCount=rows.filter(v=>v.outcome==="successful").length;
+      const dueCount=rows.filter(v=>v.follow_up_date&&v.follow_up_date<=today&&!["successful","lost"].includes(v.outcome)).length;
+      const card=document.createElement("article");card.className="item";
+      const heading=document.createElement("h3");heading.textContent=p.title;card.append(heading);
+      const location=document.createElement("p");location.className="small";location.textContent=[p.location,p.transaction==="rent"?"For rent":"For sale"].filter(Boolean).join(" · ");card.append(location);
+      const metrics=document.createElement("p");metrics.className="small";
+      metrics.textContent="Viewings: "+count+" · Interested: "+interestedCount+" · Offers / negotiations: "+offerCount+" · Successful: "+successCount+" · Follow-ups due: "+dueCount;
+      card.append(metrics);
+      const button=document.createElement("button");button.type="button";button.className="light";button.textContent="View client records";
+      button.addEventListener("click",()=>{$("viewingPropertyFilter").value=p.id;$("viewingInterestFilter").value="all";$("viewingFollowUpFilter").value="all";renderViewings();$("viewingsList").scrollIntoView({behavior:"smooth",block:"start"});});
+      card.append(button);host.append(card);
+    });
+  }
+
+  async function loadViewings() {
+    const {data,error}=await db.from("property_viewings").select("id,property_id,client_name,phone,viewing_at,attendees_count,interest_level,feedback,follow_up_date,outcome,notes,created_at").order("viewing_at",{ascending:false});
+    if(error) throw error;
+    viewingRecords=data||[];
+    $("viewingCount").textContent=viewingRecords.length;
+    populateViewingPropertyOptions();
+    renderViewings();
+    renderProperties();
+    renderViewingReport();
+    renderDailyActivity();
+    renderBusinessOverview();
+  }
+
+  $("openPriorityEnquiries").addEventListener("click",()=>{
+    activateTab("enquiries");
+    $("enquiryStatusFilter").value="new";
+    $("enquirySearch").value="";
+    renderEnquiries();
+    $("enquiriesView").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+
+  $("refreshBusinessOverview").addEventListener("click",async()=>{
+    const button=$("refreshBusinessOverview");button.disabled=true;button.textContent="Refreshing…";
+    try { await Promise.all([loadProperties(),loadEnquiries(),loadViewings()]); }
+    catch(error) { alert("Could not refresh the business overview: "+formatError(error)); }
+    finally { button.disabled=false;button.textContent="Refresh overview"; }
+  });
+
+  $("viewingForm").addEventListener("submit",async e=>{
+    e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),editId=form.dataset.editId;
+    submit.disabled=true;message("viewingMessage",editId?"Updating viewing record…":"Saving viewing record…");
+    const payload={
+      property_id:$("viewingProperty").value,
+      client_name:$("viewingClientName").value.trim(),
+      phone:$("viewingPhone").value.trim(),
+      viewing_at:new Date($("viewingDate").value).toISOString(),
+      attendees_count:Number($("viewingAttendees").value),
+      interest_level:$("viewingInterest").value,
+      outcome:$("viewingOutcome").value,
+      follow_up_date:$("viewingFollowUp").value||null,
+      feedback:$("viewingFeedback").value.trim()||null,
+      notes:$("viewingNotes").value.trim()||null,
+      recorded_by:currentUser?.id||null
+    };
+    try{
+      const result=editId
+        ? await db.from("property_viewings").update(payload).eq("id",editId)
+        : await db.from("property_viewings").insert(payload);
+      if(result.error)throw result.error;
+      form.reset();delete form.dataset.editId;$("viewingAttendees").value="1";$("viewingDate").value="";
+      submit.textContent="Save viewing record";hide("cancelViewingEdit");
+      message("viewingMessage",editId?"Viewing record updated successfully.":"Viewing record saved successfully.");
+      await loadViewings();
+    }catch(error){message("viewingMessage",formatError(error),true);}
+    finally{submit.disabled=false;}
+  });
+
+  $("whatsappEnquiryForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const form=e.currentTarget;
+    const submit=form.querySelector('button[type="submit"]');
+    submit.disabled=true;
+    message("whatsappEnquiryMessage","Saving WhatsApp enquiry…");
+    const payload={
+      customer_name:$("waCustomerName").value.trim(),
+      phone:$("waPhone").value.trim(),
+      message:$("waMessage").value.trim(),
+      source:"whatsapp",
+      status:"new"
+    };
+    try {
+      const {error}=await db.from("enquiries").insert(payload);
+      if(error) throw error;
+      form.reset();
+      message("whatsappEnquiryMessage","WhatsApp enquiry saved successfully.");
+      await loadEnquiries();
+    } catch(error) {
+      message("whatsappEnquiryMessage",formatError(error),true);
+    } finally {
+      submit.disabled=false;
+    }
+  });
+
+  function activateTab(tab) {
+    ["properties","enquiries","viewings","add"].forEach(t=>{ $(t+"View").classList.toggle("hidden",t!==tab); });
+    document.querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("active",b.dataset.tab===tab);b.classList.toggle("light",b.dataset.tab!==tab);});
+  }
+
+  $("loginForm").addEventListener("submit",async e=>{
+    e.preventDefault();message("loginMessage","Signing in…");
+    const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    if(error){message("loginMessage",formatError(error),true);return;}
+    try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(err){hide("mfaPanel");hide("appPanel");show("loginPanel");message("loginMessage","Sign-in succeeded, but the dashboard could not load: "+formatError(err),true);}
+  });
+  $("mfaForm").addEventListener("submit",async e=>{e.preventDefault();message("mfaMessage","Verifying…");try{await finishMfa($("mfaCode").value.trim());}catch(err){message("mfaMessage",formatError(err),true);}});
+  $("propertyForm").addEventListener("submit",async e=>{
+    e.preventDefault();const form=e.currentTarget;const editId=form.dataset.editId;
+    const payload={title:$("title").value.trim(),transaction:$("transaction").value,property_type:$("propertyType").value,location:$("location").value.trim(),price_label:$("price").value.trim(),size_value:$("size").value?Number($("size").value):null,size_unit:$("sizeUnit").value,bedrooms:$("bedrooms").value===""?null:Number($("bedrooms").value),bathrooms:$("bathrooms").value===""?null:Number($("bathrooms").value),description:$("description").value.trim(),status:$("status").value};
+    message("propertyMessage","Saving property…");
+    const result=editId
+      ? await db.from("properties").update(payload).eq("id",editId).select("id").single()
+      : await db.from("properties").insert(payload).select("id").single();
+    if(result.error){message("propertyMessage",formatError(result.error),true);return;}
+    form.dataset.editId=result.data.id;
+    currentPhotoPropertyId=result.data.id;
+    show("photoPanel");
+    message("propertyMessage","Property saved. You can now upload its photographs below.");
+    activateTab("add");
+    await Promise.all([loadProperties(),loadPropertyPhotos(currentPhotoPropertyId)]);
+  });
+  $("uploadPhotos").addEventListener("click",uploadPropertyPhotos);
+  document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab)));
+  $("refreshProperties").addEventListener("click",()=>loadProperties().catch(e=>alert(formatError(e))));
+  $("refreshEnquiries").addEventListener("click",()=>loadEnquiries().catch(e=>alert(formatError(e))));
+  $("refreshViewings").addEventListener("click",()=>loadViewings().catch(e=>alert(formatError(e))));
+  $("refreshActivity").addEventListener("click",async()=>{try{await Promise.all([loadEnquiries(),loadViewings()]);}catch(e){alert(formatError(e));}});
+  $("cancelViewingEdit").addEventListener("click",()=>{
+    const form=$("viewingForm");form.reset();delete form.dataset.editId;
+    $("viewingAttendees").value="1";form.querySelector('button[type="submit"]').textContent="Save viewing record";
+    hide("cancelViewingEdit");message("viewingMessage","Editing cancelled.");
+  });
+  ["viewingPropertyFilter","viewingInterestFilter","viewingFollowUpFilter"].forEach(id=>$(id).addEventListener("change",renderViewings));
+  ["enquirySearch","enquiryStatusFilter","enquirySourceFilter"].forEach(id=>$(id).addEventListener(id==="enquirySearch"?"input":"change",renderEnquiries));
+  $("propertySearch").addEventListener("input",renderProperties);
+  ["propertyStatusFilter","propertyTransactionFilter"].forEach(id=>$(id).addEventListener("change",renderProperties));
+  $("signOut").addEventListener("click",async()=>{await db.auth.signOut();currentUser=null;currentPhotoPropertyId=null;hide("appPanel");hide("mfaPanel");show("loginPanel");});
+  db.auth.getSession().then(async({data,error})=>{if(error||!data.session)return;try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(e){message("loginMessage",formatError(e),true);}});
+})();
+
+    e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),editId=form.dataset.editId;
+    submit.disabled=true;message("viewingMessage",editId?"Updating viewing record…":"Saving viewing record…");
+    const payload={
+      property_id:$("viewingProperty").value,
+      enquiry_id:$("viewingEnquiry").value||null,
+      client_name:$("viewingClientName").value.trim(),
+      phone:$("viewingPhone").value.trim(),
+      viewing_at:new Date($("viewingDate").value).toISOString(),
+      attendees_count:Number($("viewingAttendees").value),
+      interest_level:$("viewingInterest").value,
+      outcome:$("viewingOutcome").value,
+      follow_up_date:$("viewingFollowUp").value||null,
+      feedback:$("viewingFeedback").value.trim()||null,
+      notes:$("viewingNotes").value.trim()||null,
+      recorded_by:currentUser?.id||null
+    };
+    try{
+      const result=editId
+        ? await db.from("property_viewings").update(payload).eq("id",editId)
+        : await db.from("property_viewings").insert(payload);
+      if(result.error)throw result.error;
+      form.reset();delete form.dataset.editId;$("viewingAttendees").value="1";$("viewingEnquiry").value="";$("viewingDate").value="";
+      submit.textContent="Save viewing record";hide("cancelViewingEdit");
+      message("viewingMessage",editId?"Viewing record updated successfully.":"Viewing record saved successfully.");
+      await loadViewings();
+    }catch(error){message("viewingMessage",formatError(error),true);}
+    finally{submit.disabled=false;}
+  });
+
+  $("whatsappEnquiryForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const form=e.currentTarget;
+    const submit=form.querySelector('button[type="submit"]');
+    submit.disabled=true;
+    message("whatsappEnquiryMessage","Saving WhatsApp enquiry…");
+    const payload={
+      customer_name:$("waCustomerName").value.trim(),
+      phone:$("waPhone").value.trim(),
+      message:$("waMessage").value.trim(),
+      source:"whatsapp",
+      status:"new"
+    };
+    try {
+      const {error}=await db.from("enquiries").insert(payload);
+      if(error) throw error;
+      form.reset();
+      message("whatsappEnquiryMessage","WhatsApp enquiry saved successfully.");
+      await loadEnquiries();
+    } catch(error) {
+      message("whatsappEnquiryMessage",formatError(error),true);
+    } finally {
+      submit.disabled=false;
+    }
+  });
+
+  function activateTab(tab) {
+    ["properties","enquiries","viewings","add"].forEach(t=>{ $(t+"View").classList.toggle("hidden",t!==tab); });
+    document.querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("active",b.dataset.tab===tab);b.classList.toggle("light",b.dataset.tab!==tab);});
+  }
+
+  $("loginForm").addEventListener("submit",async e=>{
+    e.preventDefault();message("loginMessage","Signing in…");
+    const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    if(error){message("loginMessage",formatError(error),true);return;}
+    try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(err){hide("mfaPanel");hide("appPanel");show("loginPanel");message("loginMessage","Sign-in succeeded, but the dashboard could not load: "+formatError(err),true);}
+  });
+  $("mfaForm").addEventListener("submit",async e=>{e.preventDefault();message("mfaMessage","Verifying…");try{await finishMfa($("mfaCode").value.trim());}catch(err){message("mfaMessage",formatError(err),true);}});
+  $("propertyForm").addEventListener("submit",async e=>{
+    e.preventDefault();const form=e.currentTarget;const editId=form.dataset.editId;
+    const payload={title:$("title").value.trim(),transaction:$("transaction").value,property_type:$("propertyType").value,location:$("location").value.trim(),price_label:$("price").value.trim(),size_value:$("size").value?Number($("size").value):null,size_unit:$("sizeUnit").value,bedrooms:$("bedrooms").value===""?null:Number($("bedrooms").value),bathrooms:$("bathrooms").value===""?null:Number($("bathrooms").value),description:$("description").value.trim(),status:$("status").value};
+    message("propertyMessage","Saving property…");
+    const result=editId
+      ? await db.from("properties").update(payload).eq("id",editId).select("id").single()
+      : await db.from("properties").insert(payload).select("id").single();
+    if(result.error){message("propertyMessage",formatError(result.error),true);return;}
+    form.dataset.editId=result.data.id;
+    currentPhotoPropertyId=result.data.id;
+    show("photoPanel");
+    message("propertyMessage","Property saved. You can now upload its photographs below.");
+    activateTab("add");
+    await Promise.all([loadProperties(),loadPropertyPhotos(currentPhotoPropertyId)]);
+  });
+  $("uploadPhotos").addEventListener("click",uploadPropertyPhotos);
+  document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab)));
+  $("refreshProperties").addEventListener("click",()=>loadProperties().catch(e=>alert(formatError(e))));
+  $("refreshEnquiries").addEventListener("click",()=>loadEnquiries().catch(e=>alert(formatError(e))));
+  $("refreshViewings").addEventListener("click",()=>loadViewings().catch(e=>alert(formatError(e))));
+  $("refreshActivity").addEventListener("click",async()=>{try{await Promise.all([loadEnquiries(),loadViewings()]);}catch(e){alert(formatError(e));}});
+  $("cancelViewingEdit").addEventListener("click",()=>{
+    const form=$("viewingForm");form.reset();delete form.dataset.editId;
+    $("viewingAttendees").value="1";form.querySelector('button[type="submit"]').textContent="Save viewing record";
+    hide("cancelViewingEdit");message("viewingMessage","Editing cancelled.");
+  });
+  ["viewingPropertyFilter","viewingInterestFilter","viewingFollowUpFilter"].forEach(id=>$(id).addEventListener("change",renderViewings));
+  ["enquirySearch","enquiryStatusFilter","enquirySourceFilter"].forEach(id=>$(id).addEventListener(id==="enquirySearch"?"input":"change",renderEnquiries));
+  $("propertySearch").addEventListener("input",renderProperties);
+  ["propertyStatusFilter","propertyTransactionFilter"].forEach(id=>$(id).addEventListener("change",renderProperties));
+  $("signOut").addEventListener("click",async()=>{await db.auth.signOut();currentUser=null;currentPhotoPropertyId=null;hide("appPanel");hide("mfaPanel");show("loginPanel");});
+  db.auth.getSession().then(async({data,error})=>{if(error||!data.session)return;try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(e){message("loginMessage",formatError(e),true);}});
+})();
+
     const formSelect=$("viewingProperty"), filterSelect=$("viewingPropertyFilter");
     const previous=formSelect.value, filterPrevious=filterSelect.value;
     formSelect.replaceChildren(new Option("Choose a property",""));
