@@ -2,14 +2,15 @@
 (() => {
   const SUPABASE_URL = "https://dtsptsaqetbzpscjhzki.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_b1OKeUHvXoqxcIVscMReuQ_4ieB9Iqo";
+  const PHOTO_BUCKET = "prime-property-photos";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const $ = (id) => document.getElementById(id);
-  let pendingFactorId = null, pendingChallengeId = null, enrolment = false, currentUser = null;
+  let pendingFactorId = null, enrolment = false, currentUser = null, currentPhotoPropertyId = null;
   const show = (id) => $(id).classList.remove("hidden");
   const hide = (id) => $(id).classList.add("hidden");
   const message = (id, text, bad=false) => { const el=$(id); el.textContent=text; el.className=text ? "notice"+(bad?" error":"") : ""; };
-  const safe = (v) => String(v ?? "");
   const formatError = (e) => e?.message || "Something went wrong. Please try again.";
+
   async function ensureMfa() {
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assuranceError) throw assuranceError;
@@ -19,7 +20,6 @@
     const verified = (factorsData.totp || []).find(f => f.status === "verified");
     show("mfaPanel"); hide("loginPanel"); hide("appPanel");
     if (!verified) {
-      /* Remove any abandoned, unverified enrolments so exposed setup keys cannot be reused. */
       for (const factor of (factorsData.totp || []).filter(f => f.status === "unverified")) {
         const { error: cleanupError } = await db.auth.mfa.unenroll({ factorId: factor.id });
         if (cleanupError) throw cleanupError;
@@ -45,26 +45,20 @@
     }
     return false;
   }
+
   async function finishMfa(code) {
-    if (enrolment) {
-      const {data:challenge,error:challengeError}=await db.auth.mfa.challenge({factorId:pendingFactorId});
-      if(challengeError) throw challengeError;
-      const {error}=await db.auth.mfa.verify({factorId:pendingFactorId,challengeId:challenge.id,code});
-      if(error) throw error;
-    } else {
-      const {data:challenge,error:challengeError}=await db.auth.mfa.challenge({factorId:pendingFactorId});
-      if(challengeError) throw challengeError;
-      const {error}=await db.auth.mfa.verify({factorId:pendingFactorId,challengeId:challenge.id,code});
-      if(error) throw error;
-    }
-    const {data,error}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+    const {data:challenge,error:challengeError}=await db.auth.mfa.challenge({factorId:pendingFactorId});
+    if(challengeError) throw challengeError;
+    const {error}=await db.auth.mfa.verify({factorId:pendingFactorId,challengeId:challenge.id,code});
     if(error) throw error;
+    const {data,error:levelError}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(levelError) throw levelError;
     if(data.currentLevel!=="aal2") throw new Error("Authenticator verification did not reach the required security level. Please try again.");
     $("mfaCode").value="";
-    /* Keep the MFA panel visible until owner permissions and dashboard data load successfully. */
     await openDashboard();
     hide("enrolArea");
   }
+
   async function openDashboard() {
     const {data:{user},error:userError}=await db.auth.getUser();
     if(userError || !user) throw userError || new Error("Please sign in again.");
@@ -78,6 +72,7 @@
     hide("loginPanel");hide("mfaPanel");show("appPanel");
     await Promise.all([loadProperties(),loadEnquiries()]);
   }
+
   async function loadProperties() {
     const {data,error}=await db.from("properties").select("id,title,transaction,property_type,location,price_label,size_value,size_unit,description,status,created_at").order("created_at",{ascending:false});
     if(error) throw error;
@@ -96,10 +91,64 @@
       actions.append(toggle,edit);card.append(actions);host.append(card);
     });
   }
+
   function editProperty(p) {
     $("title").value=p.title;$("transaction").value=p.transaction;$("propertyType").value=p.property_type;$("location").value=p.location;$("price").value=p.price_label;$("size").value=p.size_value??"";$("sizeUnit").value=p.size_unit||"m²";$("description").value=p.description||"";$("status").value=p.status;
-    $("propertyForm").dataset.editId=p.id;activateTab("add");$("propertyMessage").textContent="Editing: "+p.title;
+    $("propertyForm").dataset.editId=p.id;
+    $("propertyMessage").textContent="Editing: "+p.title;
+    currentPhotoPropertyId=p.id;show("photoPanel");
+    loadPropertyPhotos(p.id).catch(e=>message("photoMessage",formatError(e),true));
+    activateTab("add");
   }
+
+  async function loadPropertyPhotos(propertyId) {
+    currentPhotoPropertyId=propertyId;
+    const host=$("propertyPhotoList");host.replaceChildren();
+    const {data,error}=await db.from("property_photos").select("id,storage_path,alt_text,display_order").eq("property_id",propertyId).order("display_order",{ascending:true});
+    if(error) throw error;
+    if(!data.length){host.textContent="No photographs uploaded yet.";return;}
+    data.forEach((photo,index)=>{
+      const card=document.createElement("div");card.className="item";
+      const image=document.createElement("img");
+      image.src=db.storage.from(PHOTO_BUCKET).getPublicUrl(photo.storage_path).data.publicUrl;
+      image.alt=photo.alt_text||"Property photograph "+(index+1);
+      image.style.width="100%";image.style.aspectRatio="4 / 3";image.style.objectFit="cover";image.style.borderRadius="8px";
+      const caption=document.createElement("p");caption.className="small";caption.textContent=index===0?"Main photograph":"Photograph "+(index+1);
+      const remove=document.createElement("button");remove.type="button";remove.className="light";remove.textContent="Remove photo";
+      remove.addEventListener("click",async()=>{
+        if(!confirm("Remove this photograph from the property?")) return;
+        remove.disabled=true;
+        const {error:deleteError}=await db.functions.invoke("manage-property-photos",{body:{action:"delete",photo_id:photo.id}});
+        if(deleteError){remove.disabled=false;message("photoMessage",await functionError(deleteError),true);return;}
+        message("photoMessage","Photograph removed.");
+        await loadPropertyPhotos(propertyId);
+      });
+      card.append(image,caption,remove);host.append(card);
+    });
+  }
+
+  async function functionError(error) {
+    try { if(error.context) { const body=await error.context.json(); if(body?.error) return body.error; } } catch {}
+    return formatError(error);
+  }
+
+  async function uploadPropertyPhotos() {
+    const input=$("propertyPhotos");
+    if(!currentPhotoPropertyId){message("photoMessage","Save the property first, then upload its photographs.",true);return;}
+    const files=Array.from(input.files||[]);
+    if(!files.length){message("photoMessage","Choose at least one photograph first.",true);return;}
+    if(files.length>10){message("photoMessage","Select no more than 10 photographs in one upload.",true);return;}
+    const formData=new FormData();formData.append("property_id",currentPhotoPropertyId);
+    files.forEach(file=>formData.append("photos",file,file.name));
+    $("uploadPhotos").disabled=true;message("photoMessage","Uploading photographs securely…");
+    const {data,error}=await db.functions.invoke("manage-property-photos",{body:formData});
+    $("uploadPhotos").disabled=false;
+    if(error){message("photoMessage",await functionError(error),true);return;}
+    input.value="";
+    message("photoMessage",(data?.uploaded||files.length)+" photograph(s) uploaded successfully.");
+    await loadPropertyPhotos(currentPhotoPropertyId);
+  }
+
   async function loadEnquiries() {
     const {data,error}=await db.from("enquiries").select("id,customer_name,phone,email,message,status,created_at").order("created_at",{ascending:false}).limit(100);
     if(error) throw error;
@@ -115,10 +164,12 @@
       select.addEventListener("change",async()=>{const {error}=await db.from("enquiries").update({status:select.value}).eq("id",e.id);if(error){alert(formatError(error));select.value=e.status;}});card.append(select);host.append(card);
     });
   }
+
   function activateTab(tab) {
     ["properties","enquiries","add"].forEach(t=>{ $(t+"View").classList.toggle("hidden",t!==tab); });
     document.querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("active",b.dataset.tab===tab);b.classList.toggle("light",b.dataset.tab!==tab);});
   }
+
   $("loginForm").addEventListener("submit",async e=>{
     e.preventDefault();message("loginMessage","Signing in…");
     const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
@@ -130,13 +181,21 @@
     e.preventDefault();const form=e.currentTarget;const editId=form.dataset.editId;
     const payload={title:$("title").value.trim(),transaction:$("transaction").value,property_type:$("propertyType").value,location:$("location").value.trim(),price_label:$("price").value.trim(),size_value:$("size").value?Number($("size").value):null,size_unit:$("sizeUnit").value,description:$("description").value.trim(),status:$("status").value};
     message("propertyMessage","Saving property…");
-    const result=editId?await db.from("properties").update(payload).eq("id",editId):await db.from("properties").insert(payload);
+    const result=editId
+      ? await db.from("properties").update(payload).eq("id",editId).select("id").single()
+      : await db.from("properties").insert(payload).select("id").single();
     if(result.error){message("propertyMessage",formatError(result.error),true);return;}
-    delete form.dataset.editId;form.reset();message("propertyMessage","Property saved successfully.");activateTab("properties");await loadProperties();
+    form.dataset.editId=result.data.id;
+    currentPhotoPropertyId=result.data.id;
+    show("photoPanel");
+    message("propertyMessage","Property saved. You can now upload its photographs below.");
+    activateTab("add");
+    await Promise.all([loadProperties(),loadPropertyPhotos(currentPhotoPropertyId)]);
   });
+  $("uploadPhotos").addEventListener("click",uploadPropertyPhotos);
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab)));
   $("refreshProperties").addEventListener("click",()=>loadProperties().catch(e=>alert(formatError(e))));
   $("refreshEnquiries").addEventListener("click",()=>loadEnquiries().catch(e=>alert(formatError(e))));
-  $("signOut").addEventListener("click",async()=>{await db.auth.signOut();currentUser=null;hide("appPanel");hide("mfaPanel");show("loginPanel");});
+  $("signOut").addEventListener("click",async()=>{await db.auth.signOut();currentUser=null;currentPhotoPropertyId=null;hide("appPanel");hide("mfaPanel");show("loginPanel");});
   db.auth.getSession().then(async({data,error})=>{if(error||!data.session)return;try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(e){message("loginMessage",formatError(e),true);}});
 })();
