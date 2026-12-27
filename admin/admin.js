@@ -93,7 +93,7 @@
       const action=document.createElement("button");action.type="button";action.className="light";action.textContent=kind==="enquiries"?"Open enquiries":kind==="viewings"?"Open today's viewings":kind==="due"?"Open due follow-ups":"Open viewing records";
       action.addEventListener("click",()=>{
         if(kind==="enquiries")activateTab("enquiries");
-        else {activateTab("viewings");$("viewingFollowUpFilter").value=kind==="due"?"due":"all";if(kind==="offers")$("viewingOutcomeFilter")?.value==="all";renderViewings();}
+        else {activateTab("viewings");$("viewingFollowUpFilter").value=kind==="due"?"due":"all";renderViewings();}
         if(kind==="viewings"){$("viewingFollowUpFilter").value="all";renderViewings();}
         (kind==="enquiries"?$("enquiriesView"):$("viewingsView")).scrollIntoView({behavior:"smooth",block:"start"});
       });
@@ -333,7 +333,7 @@
 
   function renderViewings() {
     const propertyFilter=$("viewingPropertyFilter").value, interestFilter=$("viewingInterestFilter").value, followFilter=$("viewingFollowUpFilter").value;
-    const today=new Date().toISOString().slice(0,10);
+    const today=localDateKey();
     const filtered=viewingRecords.filter(v=>{
       const followState=!v.follow_up_date?"none":v.follow_up_date<=today&&!["successful","lost"].includes(v.outcome)?"due":"upcoming";
       return (propertyFilter==="all"||v.property_id===propertyFilter)&&(interestFilter==="all"||v.interest_level===interestFilter)&&(followFilter==="all"||followState===followFilter);
@@ -387,7 +387,7 @@
   }
 
   function renderViewingReport() {
-    const today=new Date().toISOString().slice(0,10);
+    const today=localDateKey();
     const total=viewingRecords.length;
     const interested=viewingRecords.filter(v=>v.interest_level==="interested").length;
     const offers=viewingRecords.filter(v=>["offer_made","negotiating"].includes(v.outcome)).length;
