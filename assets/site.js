@@ -43,7 +43,7 @@ function renderProperties(){
     const photos = Array.isArray(p.photos) ? p.photos.filter(isSafePropertyPhoto).slice(0, 10) : [];
     const gallery = photos.length
       ? '<div class="property-gallery" data-gallery="' + escapeHTML(p.id) + '">' +
-          '<button class="gallery-main" type="button" data-gallery-open="0" aria-label="Open property photo"><img src="' + photos[0] + '" alt="' + p.title + ' — photo 1" loading="lazy"><span class="gallery-count">1 / ' + photos.length + '</span></button>' +
+          '<button class="gallery-main" type="button" data-gallery-open="0" aria-label="Open property photo"><img src="' + photos[0] + '" alt="' + escapeHTML(p.title) + ' — photo 1" loading="lazy"><span class="gallery-count">1 / ' + photos.length + '</span></button>' +
           (photos.length > 1 ? '<div class="gallery-thumbs">' + photos.map((src,i) => '<button type="button" class="gallery-thumb ' + (i===0?'active':'') + '" data-gallery-thumb="' + i + '" aria-label="Show photo ' + (i+1) + '"><img src="' + src + '" alt="" loading="lazy"></button>').join('') + '</div>' : '') +
         '</div>'
       : '<div class="property-visual"><div class="property-visual-inner"><strong>PRIME PROPERTY</strong><span>Property photographs will appear here</span></div></div>';
