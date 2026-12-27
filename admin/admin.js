@@ -5,7 +5,7 @@
   const PHOTO_BUCKET = "prime-property-photos";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const $ = (id) => document.getElementById(id);
-  let pendingFactorId = null, enrolment = false, currentUser = null, currentPhotoPropertyId = null, enquiryRecords = [], propertyRecords = [];
+  let pendingFactorId = null, enrolment = false, currentUser = null, currentPhotoPropertyId = null, enquiryRecords = [], propertyRecords = [], viewingRecords = [];
   const show = (id) => $(id).classList.remove("hidden");
   const hide = (id) => $(id).classList.add("hidden");
   const message = (id, text, bad=false) => { const el=$(id); el.textContent=text; el.className=text ? "notice"+(bad?" error":"") : ""; };
@@ -70,7 +70,7 @@
     }
     $("signedInAs").textContent=user.email+" · "+staff.role;
     hide("loginPanel");hide("mfaPanel");show("appPanel");
-    await Promise.all([loadProperties(),loadEnquiries()]);
+    await Promise.all([loadProperties(),loadEnquiries(),loadViewings()]);
   }
 
   function renderProperties() {
@@ -88,6 +88,7 @@
       const card=document.createElement("article");card.className="item";
       const h=document.createElement("h3");h.textContent=p.title;card.append(h);
       const detail=document.createElement("p");detail.className="small";detail.textContent=[p.location,p.transaction==="sale"?"For sale":"For rent",p.property_type,p.bedrooms!=null?p.bedrooms+" bedrooms":null,p.bathrooms!=null?p.bathrooms+" bathrooms":null,p.price_label,p.status==="published"?"Published":"Draft"].filter(Boolean).join(" · ");card.append(detail);
+      const propertyViewings=viewingRecords.filter(v=>v.property_id===p.id);const viewingStat=document.createElement("p");viewingStat.className="small";viewingStat.textContent="Recorded viewings: "+propertyViewings.length+" · Interested: "+propertyViewings.filter(v=>v.interest_level==="interested").length+" · Offers: "+propertyViewings.filter(v=>v.outcome==="offer_made"||v.outcome==="negotiating").length;card.append(viewingStat);
       const desc=document.createElement("p");desc.textContent=p.description||"";card.append(desc);
       if(p.created_at){const created=document.createElement("p");created.className="small";created.textContent="Added "+new Date(p.created_at).toLocaleDateString();card.append(created);}
       const actions=document.createElement("div");actions.className="actions";
@@ -106,6 +107,7 @@
     propertyRecords=data||[];
     $("propertyCount").textContent=propertyRecords.length;
     renderProperties();
+    populateViewingPropertyOptions();
   }
 
   function editProperty(p) {
@@ -272,6 +274,83 @@
     $("closedEnquiryCount").textContent=countStatus("closed");
     renderEnquiries();
   }
+  function populateViewingPropertyOptions() {
+    const formSelect=$("viewingProperty"), filterSelect=$("viewingPropertyFilter");
+    const previous=formSelect.value, filterPrevious=filterSelect.value;
+    formSelect.replaceChildren(new Option("Choose a property",""));
+    filterSelect.replaceChildren(new Option("All properties","all"));
+    propertyRecords.forEach(p=>{
+      const label=p.title+" · "+p.location;
+      formSelect.add(new Option(label,p.id));
+      filterSelect.add(new Option(label,p.id));
+    });
+    if(propertyRecords.some(p=>p.id===previous)) formSelect.value=previous;
+    if(propertyRecords.some(p=>p.id===filterPrevious)) filterSelect.value=filterPrevious;
+  }
+
+  function renderViewings() {
+    const propertyFilter=$("viewingPropertyFilter").value, interestFilter=$("viewingInterestFilter").value;
+    const filtered=viewingRecords.filter(v=>(propertyFilter==="all"||v.property_id===propertyFilter)&&(interestFilter==="all"||v.interest_level===interestFilter));
+    $("viewingFilterSummary").textContent="Showing "+filtered.length+" of "+viewingRecords.length+" recorded viewings.";
+    const host=$("viewingsList");host.replaceChildren();
+    if(!filtered.length){host.textContent=viewingRecords.length?"No viewings match these filters.":"No property viewings recorded yet.";return;}
+    const propertyNames=new Map(propertyRecords.map(p=>[p.id,p.title]));
+    filtered.forEach(v=>{
+      const card=document.createElement("article");card.className="item";
+      const h=document.createElement("h3");h.textContent=v.client_name+" · "+v.phone;card.append(h);
+      const property=document.createElement("p");property.className="small";property.textContent="Property: "+(propertyNames.get(v.property_id)||"Property record");card.append(property);
+      const date=document.createElement("p");date.className="small";date.textContent="Viewed: "+new Date(v.viewing_at).toLocaleString()+" · Attended: "+v.attendees_count;card.append(date);
+      const status=document.createElement("p");status.className="small";status.textContent="Interest: "+({interested:"Interested",considering:"Considering",not_interested:"Not interested"}[v.interest_level]||v.interest_level)+" · Outcome: "+({pending:"Pending",offer_made:"Offer made",negotiating:"Negotiating",successful:"Successfully sold/rented",lost:"Not proceeding"}[v.outcome]||v.outcome);card.append(status);
+      if(v.feedback){const feedback=document.createElement("p");feedback.textContent="Feedback: "+v.feedback;card.append(feedback);}
+      if(v.follow_up_date){const follow=document.createElement("p");follow.className="small";follow.textContent="Follow-up: "+new Date(v.follow_up_date+"T00:00:00").toLocaleDateString();card.append(follow);}
+      if(v.notes){const notes=document.createElement("p");notes.textContent="Notes: "+v.notes;card.append(notes);}
+      const actions=document.createElement("div");actions.className="actions";
+      const call=document.createElement("a");call.href="tel:"+String(v.phone||"").replace(/[^0-9+]/g,"");call.textContent="Call client";call.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(call);
+      const copy=document.createElement("button");copy.type="button";copy.className="light";copy.textContent="Copy viewing record";
+      copy.addEventListener("click",async()=>{
+        const text=["PRIME property viewing","Property: "+(propertyNames.get(v.property_id)||""),"Client: "+v.client_name,"Phone: "+v.phone,"Viewing: "+new Date(v.viewing_at).toLocaleString(),"Attendees: "+v.attendees_count,"Interest: "+v.interest_level,"Outcome: "+v.outcome,"Feedback: "+(v.feedback||""),"Follow-up: "+(v.follow_up_date||"Not set"),"Notes: "+(v.notes||"")].join("\n");
+        try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);else{const temp=document.createElement("textarea");temp.value=text;document.body.append(temp);temp.select();if(!document.execCommand("copy"))throw new Error();temp.remove();}copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy viewing record",1800);}catch{alert("Could not copy the viewing record.");}
+      });
+      actions.append(copy);card.append(actions);host.append(card);
+    });
+  }
+
+  async function loadViewings() {
+    const {data,error}=await db.from("property_viewings").select("id,property_id,client_name,phone,viewing_at,attendees_count,interest_level,feedback,follow_up_date,outcome,notes,created_at").order("viewing_at",{ascending:false});
+    if(error) throw error;
+    viewingRecords=data||[];
+    $("viewingCount").textContent=viewingRecords.length;
+    populateViewingPropertyOptions();
+    renderViewings();
+    renderProperties();
+  }
+
+  $("viewingForm").addEventListener("submit",async e=>{
+    e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]');
+    submit.disabled=true;message("viewingMessage","Saving viewing record…");
+    const payload={
+      property_id:$("viewingProperty").value,
+      client_name:$("viewingClientName").value.trim(),
+      phone:$("viewingPhone").value.trim(),
+      viewing_at:new Date($("viewingDate").value).toISOString(),
+      attendees_count:Number($("viewingAttendees").value),
+      interest_level:$("viewingInterest").value,
+      outcome:$("viewingOutcome").value,
+      follow_up_date:$("viewingFollowUp").value||null,
+      feedback:$("viewingFeedback").value.trim()||null,
+      notes:$("viewingNotes").value.trim()||null,
+      recorded_by:currentUser?.id||null
+    };
+    try{
+      const {error}=await db.from("property_viewings").insert(payload);
+      if(error)throw error;
+      form.reset();$("viewingAttendees").value="1";$("viewingDate").value="";
+      message("viewingMessage","Viewing record saved successfully.");
+      await loadViewings();
+    }catch(error){message("viewingMessage",formatError(error),true);}
+    finally{submit.disabled=false;}
+  });
+
   $("whatsappEnquiryForm").addEventListener("submit",async e=>{
     e.preventDefault();
     const form=e.currentTarget;
@@ -299,7 +378,7 @@
   });
 
   function activateTab(tab) {
-    ["properties","enquiries","add"].forEach(t=>{ $(t+"View").classList.toggle("hidden",t!==tab); });
+    ["properties","enquiries","viewings","add"].forEach(t=>{ $(t+"View").classList.toggle("hidden",t!==tab); });
     document.querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("active",b.dataset.tab===tab);b.classList.toggle("light",b.dataset.tab!==tab);});
   }
 
@@ -329,6 +408,8 @@
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab)));
   $("refreshProperties").addEventListener("click",()=>loadProperties().catch(e=>alert(formatError(e))));
   $("refreshEnquiries").addEventListener("click",()=>loadEnquiries().catch(e=>alert(formatError(e))));
+  $("refreshViewings").addEventListener("click",()=>loadViewings().catch(e=>alert(formatError(e))));
+  ["viewingPropertyFilter","viewingInterestFilter"].forEach(id=>$(id).addEventListener("change",renderViewings));
   ["enquirySearch","enquiryStatusFilter","enquirySourceFilter"].forEach(id=>$(id).addEventListener(id==="enquirySearch"?"input":"change",renderEnquiries));
   $("propertySearch").addEventListener("input",renderProperties);
   ["propertyStatusFilter","propertyTransactionFilter"].forEach(id=>$(id).addEventListener("change",renderProperties));
