@@ -90,8 +90,12 @@ Deno.serve(async (req) => {
           await admin.storage.from(bucket).remove(uploaded.map(x => x.path));
           return json({ error: "A photo could not be uploaded. Please try again." }, 500);
         }
+        const { data: lastPhoto } = await admin.from("property_photos")
+          .select("display_order").eq("property_id", propertyId)
+          .order("display_order", { ascending: false }).limit(1).maybeSingle();
+        const nextOrder = (lastPhoto?.display_order ?? -1) + 1;
         const { data: inserted, error: insertError } = await admin.from("property_photos")
-          .insert({ property_id: propertyId, storage_path: path, alt_text: file.name.slice(0, 180), display_order: 0 })
+          .insert({ property_id: propertyId, storage_path: path, alt_text: file.name.slice(0, 180), display_order: nextOrder })
           .select("id,storage_path").single();
         if (insertError) {
           await admin.storage.from(bucket).remove([...uploaded.map(x => x.path), path]);
