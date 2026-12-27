@@ -116,3 +116,35 @@
  .property-result-bottom a{width:100%;justify-content:center;padding:12px}
  .property-facts{row-gap:9px}
 }
+
+
+/* Final brand-led finish while awaiting genuine listing photography */
+:root{--green:#247b53;--gold:#c9aa6c}
+.site-header{border-bottom:1px solid #edf1ee}
+.nav a:not(.nav-cta){position:relative}
+.nav a:not(.nav-cta):after{content:"";position:absolute;left:0;right:100%;bottom:-7px;height:2px;background:var(--green);transition:right .2s}
+.nav a:not(.nav-cta):hover:after{right:0}
+.hero{background-image:linear-gradient(90deg,rgba(12,35,51,.96) 0%,rgba(16,43,63,.83) 48%,rgba(16,43,63,.28) 100%),url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1800&q=85');background-position:center 54%}
+.hero-content{position:relative}
+.hero-content:before{content:"";display:block;width:48px;height:3px;background:var(--gold);margin-bottom:22px}
+.hero .eyebrow{color:#e1c98f}
+.listings-section{position:relative}
+.listings-title h2{max-width:650px}
+.listing-results-head span{letter-spacing:.25px}
+.property-visual{background-color:#e3ece6;background-image:linear-gradient(135deg,transparent 0 48%,#ffffff45 48% 49%,transparent 49%),linear-gradient(45deg,#ffffff36 0 1px,transparent 1px 100%);background-size:100% 100%,24px 24px}
+.property-visual-inner{min-width:190px;padding:20px 24px}
+.property-visual-inner:before{content:"";display:block;width:31px;height:3px;background:var(--gold);margin:0 auto 10px}
+.property-visual-inner strong{font-size:16px;letter-spacing:1.2px}
+.property-visual-inner span{max-width:190px;line-height:1.5}
+.property-status{background:#f7f3e9;padding:5px 8px;border-radius:2px}
+.property-result-content{gap:0}
+.property-result-bottom small{max-width:55%;line-height:1.5}
+.cleaning-section{background-image:linear-gradient(110deg,#102b3f 0%,#15384c 100%)}
+.about-section{padding-top:75px;padding-bottom:75px}
+.contact-section{border-top:1px solid #e6ece8}
+.site-footer{background:linear-gradient(110deg,#102b3f,#15384c)}
+@media(max-width:760px){
+ .hero{background-position:62% center}
+ .property-visual-inner{min-width:180px}
+ .property-result-bottom small{max-width:none}
+}
