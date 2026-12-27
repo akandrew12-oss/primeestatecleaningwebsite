@@ -141,12 +141,34 @@
     const formData=new FormData();formData.append("property_id",currentPhotoPropertyId);
     files.forEach(file=>formData.append("photos",file,file.name));
     $("uploadPhotos").disabled=true;message("photoMessage","Uploading photographs securely…");
-    const {data,error}=await db.functions.invoke("manage-property-photos",{body:formData});
-    $("uploadPhotos").disabled=false;
-    if(error){message("photoMessage",await functionError(error),true);return;}
-    input.value="";
-    message("photoMessage",(data?.uploaded||files.length)+" photograph(s) uploaded successfully.");
-    await loadPropertyPhotos(currentPhotoPropertyId);
+    try {
+      // Use native fetch for multipart uploads. This avoids SDK-added headers
+      // and lets the browser set the multipart boundary automatically.
+      const {data:sessionData,error:sessionError}=await db.auth.getSession();
+      if(sessionError) throw sessionError;
+      const accessToken=sessionData.session?.access_token;
+      if(!accessToken) throw new Error("Your sign-in has expired. Please sign in again.");
+      const response=await fetch(SUPABASE_URL+"/functions/v1/manage-property-photos",{
+        method:"POST",
+        headers:{
+          "apikey":SUPABASE_PUBLISHABLE_KEY,
+          "Authorization":"Bearer "+accessToken
+        },
+        body:formData
+      });
+      const responseText=await response.text();
+      let result={};
+      try { result=responseText ? JSON.parse(responseText) : {}; }
+      catch { throw new Error("The photo service returned an unreadable response (HTTP "+response.status+")."); }
+      if(!response.ok) throw new Error(result.error||("Photo upload failed (HTTP "+response.status+")."));
+      input.value="";
+      message("photoMessage",(result.uploaded||files.length)+" photograph(s) uploaded successfully.");
+      await loadPropertyPhotos(currentPhotoPropertyId);
+    } catch(error) {
+      message("photoMessage",formatError(error),true);
+    } finally {
+      $("uploadPhotos").disabled=false;
+    }
   }
 
   async function loadEnquiries() {
