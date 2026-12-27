@@ -65,7 +65,15 @@
           <label for="status">Publishing status</label><select id="status"><option value="draft">Save as draft</option><option value="published">Publish listing</option></select>
           <button type="submit">Save property</button>
         </form><div id="propertyMessage" aria-live="polite"></div>
-        <p class="small">Photo upload will be enabled after its server-side 10-photo limit and file checks are implemented. This protects your listings and storage.</p>
+        <section id="photoPanel" class="item hidden">
+          <h2>Property photographs</h2>
+          <p class="small">Upload up to 10 JPG, PNG or WebP photos per property. Maximum 8 MB each. The first uploaded photo becomes the main photo.</p>
+          <label for="propertyPhotos">Choose photographs</label>
+          <input id="propertyPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          <button id="uploadPhotos" type="button">Upload photographs</button>
+          <div id="photoMessage" aria-live="polite"></div>
+          <div id="propertyPhotoList" class="grid"></div>
+        </section>
       </div>
     </div>
   </section>
