@@ -41,8 +41,7 @@ Deno.serve(async (req) => {
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!url || !anonKey || !serviceKey) return json(req, { error: "Photo service is not configured." }, 500);
+    if (!url || !anonKey) return json(req, { error: "Photo service is not configured." }, 500);
 
     const authHeader = req.headers.get("Authorization") || "";
     if (!authHeader.startsWith("Bearer ")) return json(req, { error: "Sign in is required." }, 401);
@@ -54,7 +53,8 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser();
     if (userError || !userData.user) return json(req, { error: "Your sign-in has expired. Please sign in again." }, 401);
 
-    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    // All database and storage operations use the authenticated staff session.
+    // Row-level security enforces staff permissions; no service-role key is needed.
     // Check staff membership with the caller's authenticated client.
     // This uses the same own-membership RLS policy as the working dashboard.
     const { data: staff, error: staffError } = await userClient
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
       }
       if (!property) return json(req, { error: "This property record was not found. Please reopen it from the Properties list and try again." }, 404);
 
-      const { count, error: countError } = await admin
+      const { count, error: countError } = await userClient
         .from("property_photos").select("id", { count: "exact", head: true }).eq("property_id", propertyId);
       if (countError) return json(req, { error: "Could not check the current photo count." }, 500);
       if ((count || 0) + files.length > 10) return json(req, { error: `This property has ${count || 0} photos. You can add ${10 - (count || 0)} more.` }, 400);
@@ -90,31 +90,31 @@ Deno.serve(async (req) => {
       const uploaded: Array<{ id: string; path: string }> = [];
       for (const file of files) {
         if (!allowedTypes.has(file.type) || file.size <= 0 || file.size > maxBytes) {
-          await admin.storage.from(bucket).remove(uploaded.map(x => x.path));
+          await userClient.storage.from(bucket).remove(uploaded.map(x => x.path));
           return json(req, { error: "Each photo must be JPG, PNG or WebP and no larger than 8 MB." }, 400);
         }
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (!validImageBytes(bytes, file.type)) {
-          await admin.storage.from(bucket).remove(uploaded.map(x => x.path));
+          await userClient.storage.from(bucket).remove(uploaded.map(x => x.path));
           return json(req, { error: "A selected file does not contain a valid JPG, PNG or WebP image." }, 400);
         }
         const path = `${propertyId}/${crypto.randomUUID()}.${imageExtension(file.type)}`;
-        const { error: uploadError } = await admin.storage.from(bucket).upload(path, bytes, {
+        const { error: uploadError } = await userClient.storage.from(bucket).upload(path, bytes, {
           contentType: file.type, upsert: false, cacheControl: "31536000",
         });
         if (uploadError) {
-          await admin.storage.from(bucket).remove(uploaded.map(x => x.path));
+          await userClient.storage.from(bucket).remove(uploaded.map(x => x.path));
           return json(req, { error: "A photo could not be uploaded. Please try again." }, 500);
         }
-        const { data: lastPhoto } = await admin.from("property_photos")
+        const { data: lastPhoto } = await userClient.from("property_photos")
           .select("display_order").eq("property_id", propertyId)
           .order("display_order", { ascending: false }).limit(1).maybeSingle();
         const nextOrder = (lastPhoto?.display_order ?? -1) + 1;
-        const { data: inserted, error: insertError } = await admin.from("property_photos")
+        const { data: inserted, error: insertError } = await userClient.from("property_photos")
           .insert({ property_id: propertyId, storage_path: path, alt_text: file.name.slice(0, 180), display_order: nextOrder })
           .select("id,storage_path").single();
         if (insertError) {
-          await admin.storage.from(bucket).remove([...uploaded.map(x => x.path), path]);
+          await userClient.storage.from(bucket).remove([...uploaded.map(x => x.path), path]);
           return json(req, { error: insertError.message.includes("no more than 10") ? insertError.message : "Photo details could not be saved." }, 400);
         }
         uploaded.push({ id: inserted.id, path: inserted.storage_path });
@@ -126,12 +126,12 @@ Deno.serve(async (req) => {
     if (body.action === "delete") {
       const photoId = String(body.photo_id || "");
       if (!/^[0-9a-f-]{36}$/i.test(photoId)) return json(req, { error: "Invalid photo." }, 400);
-      const { data: photo, error: photoError } = await admin.from("property_photos")
+      const { data: photo, error: photoError } = await userClient.from("property_photos")
         .select("id,storage_path").eq("id", photoId).maybeSingle();
       if (photoError || !photo) return json(req, { error: "Photo not found." }, 404);
-      const { error: removeError } = await admin.storage.from(bucket).remove([photo.storage_path]);
+      const { error: removeError } = await userClient.storage.from(bucket).remove([photo.storage_path]);
       if (removeError) return json(req, { error: "The image could not be removed from storage." }, 500);
-      const { error: deleteError } = await admin.from("property_photos").delete().eq("id", photoId);
+      const { error: deleteError } = await userClient.from("property_photos").delete().eq("id", photoId);
       if (deleteError) return json(req, { error: "The image file was removed, but its photo record needs administrator attention." }, 500);
       return json(req, { deleted: true });
     }
