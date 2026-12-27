@@ -182,9 +182,12 @@ document.querySelectorAll("[data-transaction]").forEach(link => link.addEventLis
 document.querySelectorAll("[data-filter]").forEach(button => button.addEventListener("click", () => setTransaction(button.dataset.filter)));
 document.querySelectorAll("[data-quick-filter]").forEach(link => link.addEventListener("click", () => setTransaction(link.dataset.quickFilter)));
 document.querySelectorAll("[data-area]").forEach(link => link.addEventListener("click", () => {
-  if(heroArea) heroArea.value = link.dataset.area;
-  if(searchInput) searchInput.value = link.dataset.area;
-  renderProperties();
+  const area = link.dataset.area;
+  const detailsField = enquiryForm?.querySelector('[name="message"]');
+  if (detailsField) {
+    const areaNote = "Preferred neighbourhood: " + area + ". Please share available properties and options in this area.";
+    detailsField.value = detailsField.value.trim() ? detailsField.value.trim() + "\n" + areaNote : areaNote;
+  }
 }));
 document.querySelector("#hero-search")?.addEventListener("submit", event => {
   event.preventDefault();
@@ -258,7 +261,7 @@ enquiryForm?.addEventListener("submit", async event => {
     ["Preferred date",form.get("cleaning_date")],
     ["Frequency",form.get("cleaning_frequency")]
   ].filter(([,value]) => String(value || "").trim()).map(([label,value]) => label+": "+String(value).trim()).join("\n") : "";
-  const payload = {customer_name:name,phone,email:email||null,property_id:propertyId||null,message:"Enquiry type: "+type+(cleaningSummary?"\n"+cleaningSummary:"")+"\n\n"+details};
+  const payload = {customer_name:name,phone,email:email||null,property_id:propertyId||null,source:"website",message:"Enquiry type: "+type+(cleaningSummary?"\n"+cleaningSummary:"")+"\n\n"+details};
   const submit = document.querySelector("#enquiry-submit");
   submit.disabled = true;
   enquiryFeedback.textContent = "Sending your enquiry securely…";
