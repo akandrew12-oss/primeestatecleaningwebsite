@@ -8,6 +8,12 @@ const heroTransaction = document.querySelector("#search-transaction");
 const heroArea = document.querySelector("#search-area");
 const heroType = document.querySelector("#search-type");
 
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"\']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","\'":"&#39;"}[char]));
+}
+function isSafePropertyPhoto(path){
+  return typeof path === "string" && /^assets\/properties\/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i.test(path) && !path.includes("..");
+}
 function renderProperties(){
   const term = (searchInput?.value || "").trim().toLowerCase();
   const areaTerm = (heroArea?.value || "").trim().toLowerCase();
@@ -34,9 +40,9 @@ function renderProperties(){
     const message = encodeURIComponent("Hello PRIME, I am enquiring about " + p.title + " at " + p.location + ". Please share further details and viewing arrangements.");
     const listingStatus = p.transaction === "sale" ? "FOR SALE" : p.transaction === "rent" ? "TO RENT" : p.type.toUpperCase();
     const sizeLabel = p.size || "Contact for details";
-    const photos = Array.isArray(p.photos) ? p.photos.filter(Boolean).slice(0, 10) : [];
+    const photos = Array.isArray(p.photos) ? p.photos.filter(isSafePropertyPhoto).slice(0, 10) : [];
     const gallery = photos.length
-      ? '<div class="property-gallery" data-gallery="' + p.id + '">' +
+      ? '<div class="property-gallery" data-gallery="' + escapeHTML(p.id) + '">' +
           '<button class="gallery-main" type="button" data-gallery-open="0" aria-label="Open property photo"><img src="' + photos[0] + '" alt="' + p.title + ' — photo 1" loading="lazy"><span class="gallery-count">1 / ' + photos.length + '</span></button>' +
           (photos.length > 1 ? '<div class="gallery-thumbs">' + photos.map((src,i) => '<button type="button" class="gallery-thumb ' + (i===0?'active':'') + '" data-gallery-thumb="' + i + '" aria-label="Show photo ' + (i+1) + '"><img src="' + src + '" alt="" loading="lazy"></button>').join('') + '</div>' : '') +
         '</div>'
@@ -44,7 +50,7 @@ function renderProperties(){
     return '<article class="property-result">' +
       gallery +
       '<div class="property-result-content"><div class="property-result-top"><span class="property-tag">' + listingStatus + '</span><span class="property-status">' + (p.status || "Enquire for availability") + '</span></div>' +
-      '<h3>' + p.title + '</h3><p class="property-location">⌖ ' + p.location + '</p><p class="property-price">' + p.price + '</p>' +
+      '<h3>' + escapeHTML(p.title) + '</h3><p class="property-location">⌖ ' + escapeHTML(p.location) + '</p><p class="property-price">' + escapeHTML(p.price) + '</p>' +
       '<div class="property-facts"><div class="property-fact"><strong>' + sizeLabel + '</strong>Land / property size</div><div class="property-fact"><strong>' + p.type + '</strong>Property type</div></div>' +
       '<p class="property-description">' + p.description + '</p><div class="property-result-bottom"><small>Contact PRIME for full details and viewing arrangements.</small><a href="https://wa.me/260976925565?text=' + message + '" target="_blank" rel="noopener">WhatsApp enquiry →</a></div></div></article>';
   }).join("");
