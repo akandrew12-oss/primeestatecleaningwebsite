@@ -26,7 +26,11 @@ begin
     raise exception 'A property can have no more than 10 photos';
   end if;
 
-  if new.display_order is null or new.display_order < 0 or new.display_order > 9 then
+  if tg_op = 'INSERT' then
+    select coalesce(max(display_order), -1) + 1 into new.display_order
+      from public.property_photos
+     where property_id = new.property_id;
+  elsif new.display_order is null or new.display_order < 0 or new.display_order > 9 then
     raise exception 'Invalid photo display order';
   end if;
 
