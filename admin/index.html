@@ -50,6 +50,8 @@
     button.light{background:#edf3ef;color:#174632;border:1px solid #dce8df}
     button.light:hover{background:#e1ece5}
     button.secondary{background:#102b3f}
+    .quick-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+    .quick-actions button{margin:0;width:100%;text-align:left}
     .tabs{gap:8px;padding:5px;background:#f2f6f3;border:1px solid #e5ece7;border-radius:12px}
     .tabs button{padding:10px 14px;font-size:13px}
     .tabs button.active{background:#102b3f;color:#fff;box-shadow:0 2px 7px #102b3f22}
@@ -114,6 +116,16 @@
       <div id="businessOverviewMetrics" class="grid" aria-live="polite"></div>
       <div id="businessOverviewNotes" class="small"></div>
       <div class="item"><div class="row"><div><h3>Enquiries awaiting a response</h3><p class="small">Oldest new enquiries from the latest 100 records.</p></div><button id="openPriorityEnquiries" type="button" class="light">Open enquiry inbox</button></div><div id="enquiryPriorityList" aria-live="polite"></div></div>
+    </section>
+    <section class="panel" aria-labelledby="quickActionsHeading">
+      <h2 id="quickActionsHeading">Quick actions</h2>
+      <p class="small">Go straight to the task you want to complete.</p>
+      <div class="quick-actions">
+        <button type="button" data-quick-tab="add">＋ Add property</button>
+        <button type="button" class="secondary" data-quick-tab="enquiries">Open enquiries</button>
+        <button type="button" class="light" data-quick-tab="viewings" data-quick-target="viewingForm">Record a viewing</button>
+        <button type="button" class="light" data-quick-tab="deals" data-quick-target="dealForm">Record a completed deal</button>
+      </div>
     </section>
     <div class="panel">
       <div class="tabs"><button class="active" data-tab="properties">Properties</button><button class="light" data-tab="enquiries">Enquiries</button><button class="light" data-tab="viewings">Property viewings</button><button class="light" data-tab="deals">Completed deals</button><button class="light" data-tab="add">Add property</button></div>
@@ -220,7 +232,7 @@
     script.onload=function(){
       if(!window.supabase||!window.supabase.createClient){load(index+1);return;}
       var app=document.createElement("script");
-      app.src="./admin.js?v=169";
+      app.src="./admin.js?v=170";
       app.onerror=function(){
         var box=document.getElementById("loginMessage");
         if(box){box.className="notice error";box.textContent="PRIME sign-in could not load. Please reload the page or contact support.";}
