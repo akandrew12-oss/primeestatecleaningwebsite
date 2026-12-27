@@ -87,7 +87,7 @@
             <div class="grid"><div><label for="viewingInterest">Client interest</label><select id="viewingInterest"><option value="considering">Considering</option><option value="interested">Interested</option><option value="not_interested">Not interested</option></select></div><div><label for="viewingOutcome">Outcome</label><select id="viewingOutcome"><option value="pending">Pending</option><option value="offer_made">Offer made</option><option value="negotiating">Negotiating</option><option value="successful">Successfully sold/rented</option><option value="lost">Not proceeding</option></select></div></div>
             <div class="grid"><div><label for="viewingFollowUp">Follow-up date (optional)</label><input id="viewingFollowUp" type="date"></div><div><label for="viewingFeedback">Client feedback</label><input id="viewingFeedback" maxlength="1000" placeholder="What did the client think?"></div></div>
             <label for="viewingNotes">Additional notes (optional)</label><textarea id="viewingNotes" maxlength="2000" placeholder="Questions, requested changes or next steps"></textarea>
-            <button type="submit">Save viewing record</button>
+            <div class="actions"><button type="submit">Save viewing record</button><button id="cancelViewingEdit" type="button" class="light hidden">Cancel edit</button></div>
           </form><div id="viewingMessage" aria-live="polite"></div>
         </section>
         <section class="item" aria-labelledby="viewingReportHeading">
