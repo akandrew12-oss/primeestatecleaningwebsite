@@ -207,10 +207,12 @@
       const details=document.createElement("p");details.className="small";details.textContent=[e.email,e.status,new Date(e.created_at).toLocaleString()].filter(Boolean).join(" · ");card.append(details);
       if(e.property_title){const linked=document.createElement("p");linked.className="small";linked.textContent="Property: "+e.property_title;card.append(linked);}
       const actions=document.createElement("div");actions.className="actions";
-      const digits=String(e.phone||"").replace(/\\D/g,"");
-      const waNumber=digits.startsWith("0")?"260"+digits.slice(1):digits;
+      const digits=String(e.phone||"").replace(/\D/g,"");
+      const isLocalZambia=digits.startsWith("0");
+      const waNumber=isLocalZambia?(digits.length===10?"260"+digits.slice(1):""):(digits.length>=8&&digits.length<=15?digits:"");
       if(digits){const call=document.createElement("a");call.href="tel:"+digits;call.textContent="Call customer";call.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(call);
-        const whatsapp=document.createElement("a");whatsapp.href="https://wa.me/"+waNumber+"?text="+encodeURIComponent("Hello "+e.customer_name+", thank you for contacting PRIME Estate & Cleaning Services. We are following up on your enquiry.");whatsapp.target="_blank";whatsapp.rel="noopener";whatsapp.textContent="WhatsApp customer";whatsapp.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(whatsapp);}
+        if(waNumber){const whatsapp=document.createElement("a");whatsapp.href="https://wa.me/"+waNumber+"?text="+encodeURIComponent("Hello "+e.customer_name+", thank you for contacting PRIME Estate & Cleaning Services. We are following up on your enquiry.");whatsapp.target="_blank";whatsapp.rel="noopener";whatsapp.textContent="WhatsApp customer";whatsapp.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(whatsapp);}
+        else {const invalid=document.createElement("span");invalid.className="small";invalid.textContent="Check phone number before WhatsApp follow-up";actions.append(invalid);}}
       const copy=document.createElement("button");copy.type="button";copy.className="light";copy.textContent="Copy enquiry details";
       copy.addEventListener("click",async()=>{
         const text=["PRIME customer enquiry","Name: "+(e.customer_name||""),"Phone: "+(e.phone||""),"Email: "+(e.email||"Not provided"),"Source: "+(e.source==="whatsapp"?"WhatsApp":"Website"),"Property: "+(e.property_title||"Not linked"),"Status: "+(e.status||"new"),"Received: "+new Date(e.created_at).toLocaleString(),"Message: "+(e.message||"")].join("\\n");
@@ -239,7 +241,10 @@
       quickStatus("contacted","Mark contacted");
       quickStatus("viewing","Mark viewing arranged");
       card.append(actions);
-      const body=document.createElement("p");body.textContent=e.message||"";card.append(body);
+      const messageText=String(e.message||"");
+      const typeMatch=messageText.match(/^Enquiry type:\s*([^\n]+)/i);
+      if(typeMatch){const type=document.createElement("p");type.className="small";type.textContent="Enquiry type: "+typeMatch[1].trim();card.append(type);}
+      const body=document.createElement("p");body.textContent=typeMatch?messageText.slice(typeMatch[0].length).replace(/^\s*\n?/,"").trim():messageText;card.append(body);
       const select=document.createElement("select");select.setAttribute("aria-label","Update enquiry status for "+e.customer_name);
       ["new","contacted","viewing","closed"].forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;o.selected=s===e.status;select.append(o);});
       select.addEventListener("change",async()=>{
