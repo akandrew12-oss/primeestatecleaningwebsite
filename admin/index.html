@@ -126,7 +126,9 @@
             <div class="row"><button type="submit">Save completed deal</button><button id="cancelDealEdit" type="button" class="light hidden">Cancel editing</button></div>
           </form><div id="dealMessage" aria-live="polite"></div>
         </section>
-        <section class="item"><h2>Recorded deal performance</h2><div id="dealTotals" class="grid" aria-live="polite"></div><div id="dealsList"></div></section>
+        <section class="item"><h2>Recorded deal performance</h2><div id="dealTotals" class="grid" aria-live="polite"></div>
+          <div class="grid"><div><label for="dealSearch">Search completed deals</label><input id="dealSearch" type="search" placeholder="Customer, phone, property or notes"></div><div><label for="dealFilter">Transaction type</label><select id="dealFilter"><option value="all">All completed deals</option><option value="sale">Sales only</option><option value="rent">Rentals only</option></select></div></div>
+          <div id="dealsList"></div></section>
       </div>
       <div id="addView" class="hidden"><h2>Add a property</h2>
         <form id="propertyForm">
@@ -171,7 +173,7 @@
     script.onload=function(){
       if(!window.supabase||!window.supabase.createClient){load(index+1);return;}
       var app=document.createElement("script");
-      app.src="./admin.js?v=165";
+      app.src="./admin.js?v=167";
       app.onerror=function(){
         var box=document.getElementById("loginMessage");
         if(box){box.className="notice error";box.textContent="PRIME sign-in could not load. Please reload the page or contact support.";}
