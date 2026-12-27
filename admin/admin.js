@@ -70,7 +70,7 @@
     }
     $("signedInAs").textContent=user.email+" · "+staff.role;
     hide("loginPanel");hide("mfaPanel");show("appPanel");
-    await Promise.all([loadProperties(),loadEnquiries(),loadViewings()]);
+    await Promise.all([loadProperties(),loadEnquiries(),loadViewings().catch(error=>{ $("viewingCount").textContent="—"; message("viewingMessage","Database setup required: run supabase/migrations/007_property_viewings.sql in the Supabase SQL Editor, then refresh this section.",true); console.error(error); })]);
   }
 
   function renderProperties() {
