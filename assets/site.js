@@ -325,6 +325,8 @@ enquiryForm?.addEventListener("submit", async event => {
       throw new Error(detail || "The enquiry could not be sent. Please try WhatsApp or call PRIME.");
     }
     enquiryForm.reset();
+    updateCleaningFields();
+    refreshEnquiryPropertyOptions();
     enquiryFeedback.textContent = "Thank you. Your enquiry has been received by PRIME. We will contact you using the details you provided.";
     enquiryFeedback.className = "enquiry-feedback";
   } catch (error) {
