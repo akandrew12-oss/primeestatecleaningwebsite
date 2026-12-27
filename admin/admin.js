@@ -97,6 +97,7 @@
     $("propertyForm").dataset.editId=p.id;
     $("propertyMessage").textContent="Editing: "+p.title;
     currentPhotoPropertyId=p.id;show("photoPanel");
+    message("photoMessage","Loading property photographs…");
     loadPropertyPhotos(p.id).catch(e=>message("photoMessage",formatError(e),true));
     activateTab("add");
   }
@@ -106,7 +107,8 @@
     const host=$("propertyPhotoList");host.replaceChildren();
     const {data,error}=await db.from("property_photos").select("id,storage_path,alt_text,display_order").eq("property_id",propertyId).order("display_order",{ascending:true});
     if(error) throw error;
-    if(!data.length){host.textContent="No photographs uploaded yet.";return;}
+    message("photoMessage","");
+    if(!data?.length){host.textContent="No photographs uploaded yet.";return;}
     data.forEach((photo,index)=>{
       const card=document.createElement("div");card.className="item";
       const image=document.createElement("img");
