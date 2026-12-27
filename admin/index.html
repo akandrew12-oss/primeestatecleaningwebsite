@@ -153,7 +153,35 @@
     </div>
   </section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="./admin.js?v=162"></script>
+<script>
+(function(){
+  var sources=[
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+    "https://unpkg.com/@supabase/supabase-js@2"
+  ];
+  function load(index){
+    if(index>=sources.length){
+      var box=document.getElementById("loginMessage");
+      if(box){box.className="notice error";box.textContent="Secure sign-in could not load. Please check your internet connection and reload this page.";}
+      return;
+    }
+    var script=document.createElement("script");
+    script.src=sources[index];
+    script.onload=function(){
+      if(!window.supabase||!window.supabase.createClient){load(index+1);return;}
+      var app=document.createElement("script");
+      app.src="./admin.js?v=164";
+      app.onerror=function(){
+        var box=document.getElementById("loginMessage");
+        if(box){box.className="notice error";box.textContent="PRIME sign-in could not load. Please reload the page or contact support.";}
+      };
+      document.body.appendChild(app);
+    };
+    script.onerror=function(){load(index+1);};
+    document.head.appendChild(script);
+  }
+  load(0);
+})();
+</script>
 </body></html>
