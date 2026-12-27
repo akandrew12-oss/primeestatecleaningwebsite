@@ -49,10 +49,10 @@ function renderProperties(){
       : '<div class="property-visual"><div class="property-visual-inner"><strong>PRIME PROPERTY</strong><span>Property photographs will appear here</span></div></div>';
     return '<article class="property-result">' +
       gallery +
-      '<div class="property-result-content"><div class="property-result-top"><span class="property-tag">' + listingStatus + '</span><span class="property-status">' + (p.status || "Enquire for availability") + '</span></div>' +
+      '<div class="property-result-content"><div class="property-result-top"><span class="property-tag">' + escapeHTML(listingStatus) + '</span><span class="property-status">' + escapeHTML(p.status || "Enquire for availability") + '</span></div>' +
       '<h3>' + escapeHTML(p.title) + '</h3><p class="property-location">⌖ ' + escapeHTML(p.location) + '</p><p class="property-price">' + escapeHTML(p.price) + '</p>' +
-      '<div class="property-facts"><div class="property-fact"><strong>' + sizeLabel + '</strong>Land / property size</div><div class="property-fact"><strong>' + p.type + '</strong>Property type</div></div>' +
-      '<p class="property-description">' + p.description + '</p><div class="property-result-bottom"><small>Contact PRIME for full details and viewing arrangements.</small><a href="https://wa.me/260976925565?text=' + message + '" target="_blank" rel="noopener">WhatsApp enquiry →</a></div></div></article>';
+      '<div class="property-facts"><div class="property-fact"><strong>' + escapeHTML(sizeLabel) + '</strong>Land / property size</div><div class="property-fact"><strong>' + escapeHTML(p.type) + '</strong>Property type</div></div>' +
+      '<p class="property-description">' + escapeHTML(p.description) + '</p><div class="property-result-bottom"><small>Contact PRIME for full details and viewing arrangements.</small><a href="https://wa.me/260976925565?text=' + message + '" target="_blank" rel="noopener">WhatsApp enquiry →</a></div></div></article>';
   }).join("");
 }
 list?.addEventListener("click", event => {
