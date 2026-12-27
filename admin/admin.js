@@ -18,6 +18,13 @@
     if (factorsError) throw factorsError;
     const verified = (factorsData.totp || []).find(f => f.status === "verified");
     show("mfaPanel"); hide("loginPanel"); hide("appPanel");
+    if (!verified) {
+      /* Remove any abandoned, unverified enrolments so exposed setup keys cannot be reused. */
+      for (const factor of (factorsData.totp || []).filter(f => f.status === "unverified")) {
+        const { error: cleanupError } = await db.auth.mfa.unenroll({ factorId: factor.id });
+        if (cleanupError) throw cleanupError;
+      }
+    }
     if (verified) {
       enrolment = false; pendingFactorId = verified.id;
       $("mfaInstructions").textContent = "Enter the code from your authenticator app to complete owner sign-in.";
