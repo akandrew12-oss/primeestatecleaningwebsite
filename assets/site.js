@@ -136,6 +136,6 @@ sortSelect?.addEventListener("change", renderProperties);
 document.querySelector("#year").textContent = new Date().getFullYear();
 const toggle = document.querySelector(".menu-toggle");
 const nav = document.querySelector(".nav");
-toggle?.addEventListener("click", () => { const open = nav.classList.toggle("open"); toggle.setAttribute("aria-expanded", String(open)); });
-nav?.querySelectorAll("a").forEach(a => a.addEventListener("click", () => { nav.classList.remove("open"); toggle?.setAttribute("aria-expanded", "false"); }));
+toggle?.addEventListener("click", () => { const open = nav.classList.toggle("open"); toggle.setAttribute("aria-expanded", String(open)); toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu"); toggle.querySelector(".menu-label").textContent = open ? "CLOSE" : "MENU"; });
+nav?.querySelectorAll("a").forEach(a => a.addEventListener("click", () => { nav.classList.remove("open"); toggle?.setAttribute("aria-expanded", "false"); toggle?.setAttribute("aria-label", "Open menu"); const label = toggle?.querySelector(".menu-label"); if(label) label.textContent = "MENU"; }));
 renderProperties();
