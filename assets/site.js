@@ -28,7 +28,7 @@ function isSafePropertyPhoto(path){
 async function loadLiveProperties(){
   try {
     const headers = {"apikey":PRIME_SUPABASE_KEY,"Authorization":"Bearer "+PRIME_SUPABASE_KEY};
-    const response = await fetch(PRIME_SUPABASE_URL + "/rest/v1/properties?select=id,title,transaction,property_type,location,price_label,size_value,size_unit,description,status,created_at&status=eq.published&order=created_at.desc", {headers});
+    const response = await fetch(PRIME_SUPABASE_URL + "/rest/v1/properties?select=id,title,transaction,property_type,location,price_label,size_value,size_unit,bedrooms,bathrooms,description,status,created_at&status=eq.published&order=created_at.desc", {headers});
     if(!response.ok) throw new Error("Public property request failed ("+response.status+").");
     const rows = await response.json();
     const live = await Promise.all(rows.map(async p => {
@@ -39,7 +39,7 @@ async function loadLiveProperties(){
       const size = p.size_value ? "Approximately " + Number(p.size_value).toLocaleString("en-US") + " " + (p.size_unit || "m²") : "";
       return {
         id:p.id, title:p.title, type:p.property_type, transaction:p.transaction,
-        location:p.location, size, description:p.description,
+        location:p.location, size, bedrooms:p.bedrooms, bathrooms:p.bathrooms, description:p.description,
         price:p.price_label || "Price on enquiry",
         status:p.status === "published" ? "Enquire for availability" : p.status,
         photos
@@ -91,7 +91,7 @@ function renderProperties(){
       gallery +
       '<div class="property-result-content"><div class="property-result-top"><span class="property-tag">' + escapeHTML(listingStatus) + '</span><span class="property-status">' + escapeHTML(p.status || "Enquire for availability") + '</span></div>' +
       '<h3>' + escapeHTML(p.title) + '</h3><p class="property-location">⌖ ' + escapeHTML(p.location) + '</p><p class="property-price">' + escapeHTML(p.price) + '</p>' +
-      '<div class="property-facts"><div class="property-fact"><strong>' + escapeHTML(sizeLabel) + '</strong>Land / property size</div><div class="property-fact"><strong>' + escapeHTML(p.type) + '</strong>Property type</div></div>' +
+      '<div class="property-facts"><div class="property-fact"><strong>' + escapeHTML(sizeLabel) + '</strong>Land / property size</div><div class="property-fact"><strong>' + escapeHTML(p.type) + '</strong>Property type</div>' + (p.bedrooms != null ? '<div class="property-fact"><strong>' + escapeHTML(p.bedrooms) + '</strong>Bedrooms</div>' : '') + (p.bathrooms != null ? '<div class="property-fact"><strong>' + escapeHTML(p.bathrooms) + '</strong>Bathrooms</div>' : '') + '</div>' +
       '<p class="property-description">' + escapeHTML(p.description) + '</p><div class="property-result-bottom"><small>Contact PRIME for full details and viewing arrangements.</small><a href="https://wa.me/260976925565?text=' + message + '" target="_blank" rel="noopener">WhatsApp enquiry →</a></div></div></article>';
   }).join("");
 }
