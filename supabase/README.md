@@ -1,11 +1,19 @@
 # Supabase backend setup for PRIME
 
-This repository contains a starter migration at `supabase/migrations/001_prime_backend.sql`.
+This repository contains the initial database migration and a read-only verification script:
 
-## Before applying
-1. Create a Supabase project owned by PRIME/the business owner.
-2. Enable email/password authentication, require MFA for staff, and disable public sign-ups.
-3. Open the Supabase SQL Editor and run the migration file.
+- `supabase/migrations/001_prime_backend.sql` — creates staff, properties, property photos, enquiries, audit events, security policies and the public property-photo bucket.
+- `supabase/verify_setup.sql` — checks that the expected tables, bucket and row-level security policies exist. It does not change data.
+
+## Current setup status
+
+The PRIME Supabase project has been created by the business owner. The migration was submitted in the Supabase SQL Editor, but its complete execution has not yet been independently verified. Do not assume the backend is ready until the verification script confirms all expected objects are present.
+
+## Setup sequence
+
+1. In the PRIME Supabase project, open **SQL Editor** and run `supabase/migrations/001_prime_backend.sql`.
+2. Run `supabase/verify_setup.sql`. Confirm all five public tables show `PRESENT`, the `prime-property-photos` bucket is returned, and row-level security is enabled for every expected table.
+3. Enable email/password authentication, require MFA for staff, and disable public sign-ups.
 4. Create the first owner account through Supabase Auth.
 5. In the SQL Editor, add that account's UUID to `prime_staff` as the first owner:
 
@@ -19,4 +27,5 @@ values ('REPLACE-WITH-AUTH-USER-UUID', 'owner');
 8. Keep the Supabase service-role key private. Only the project URL and anon/publishable key may be used by a browser client, and only with these database/storage policies enabled.
 
 ## Important
-The migration is a starting point, not a production launch. It has not been applied to a live project because no PRIME-owned Supabase project has been connected or authorised in this workspace. Do not add credentials to GitHub. Backups, CAPTCHA/rate limits, image processing/scanning, MFA enforcement and end-to-end security tests remain launch requirements.
+
+The migration is a starting point, not a production launch. Do not add credentials to GitHub or send passwords/service-role keys in chat. Backups, CAPTCHA/rate limits, image processing/scanning, MFA enforcement and end-to-end security tests remain launch requirements.
