@@ -257,8 +257,8 @@ enquiryForm?.addEventListener("submit", async event => {
     ["Cleaning location",form.get("cleaning_location")],
     ["Preferred date",form.get("cleaning_date")],
     ["Frequency",form.get("cleaning_frequency")]
-  ].filter(([,value]) => String(value || "").trim()).map(([label,value]) => label+": "+String(value).trim()).join("\\n") : "";
-  const payload = {customer_name:name,phone,email:email||null,property_id:propertyId||null,message:"Enquiry type: "+type+(cleaningSummary?"\\n"+cleaningSummary:"")+"\\n\\n"+details};
+  ].filter(([,value]) => String(value || "").trim()).map(([label,value]) => label+": "+String(value).trim()).join("\n") : "";
+  const payload = {customer_name:name,phone,email:email||null,property_id:propertyId||null,message:"Enquiry type: "+type+(cleaningSummary?"\n"+cleaningSummary:"")+"\n\n"+details};
   const submit = document.querySelector("#enquiry-submit");
   submit.disabled = true;
   enquiryFeedback.textContent = "Sending your enquiry securely…";
