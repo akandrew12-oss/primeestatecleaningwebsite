@@ -153,3 +153,7 @@
   .hero-search .search-field select{font-size:13px;font-weight:800}
   .hero-search button{min-height:54px;font-size:12px}
 }
+
+/* Make the preferred-location label stand out clearly */
+.hero-search .search-field:nth-child(2) label{color:#176541;font-size:11px;font-weight:900;letter-spacing:1.1px;text-shadow:0 1px 0 #ffffff}
+@media(max-width:700px){.hero-search .search-field:nth-child(2) label{font-size:10px}}
