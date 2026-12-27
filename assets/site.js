@@ -46,6 +46,7 @@ async function loadLiveProperties(){
       };
     }));
     properties = live;
+    refreshEnquiryPropertyOptions();
     renderProperties();
   } catch(error) {
     console.error("PRIME live property loading failed:", error);
@@ -184,4 +185,63 @@ const nav = document.querySelector(".nav");
 toggle?.addEventListener("click", () => { const open = nav.classList.toggle("open"); toggle.setAttribute("aria-expanded", String(open)); toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu"); toggle.querySelector(".menu-label").textContent = open ? "CLOSE" : "MENU"; });
 nav?.querySelectorAll("a").forEach(a => a.addEventListener("click", () => { nav.classList.remove("open"); toggle?.setAttribute("aria-expanded", "false"); toggle?.setAttribute("aria-label", "Open menu"); const label = toggle?.querySelector(".menu-label"); if(label) label.textContent = "MENU"; }));
 renderProperties();
+refreshEnquiryPropertyOptions();
 loadLiveProperties();
+const enquiryForm = document.querySelector("#prime-enquiry-form");
+const enquiryProperty = document.querySelector("#enquiry-property");
+const enquiryFeedback = document.querySelector("#enquiry-feedback");
+const enquiryStartedAt = Date.now();
+
+function refreshEnquiryPropertyOptions() {
+  if (!enquiryProperty) return;
+  const selected = enquiryProperty.value;
+  enquiryProperty.replaceChildren(new Option("Not linked to a specific listing", ""));
+  properties.filter(p => p.id && p.status === "published").forEach(p => {
+    enquiryProperty.add(new Option(p.title + " — " + p.location, p.id));
+  });
+  if (selected && [...enquiryProperty.options].some(o => o.value === selected)) enquiryProperty.value = selected;
+}
+enquiryForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!enquiryForm.reportValidity()) return;
+  const form = new FormData(enquiryForm);
+  if (String(form.get("website") || "").trim() || Date.now() - enquiryStartedAt < 2500) {
+    enquiryFeedback.textContent = "Please wait a moment and try again.";
+    enquiryFeedback.className = "enquiry-feedback error";
+    return;
+  }
+  const name = String(form.get("customer_name") || "").trim();
+  const phone = String(form.get("phone") || "").trim();
+  const email = String(form.get("email") || "").trim();
+  const type = String(form.get("enquiry_type") || "").trim();
+  const details = String(form.get("message") || "").trim();
+  const propertyId = String(form.get("property_id") || "").trim();
+  if (propertyId && !properties.some(p => p.id === propertyId && p.status === "published")) {
+    enquiryFeedback.textContent = "Please choose a current published property or leave the listing field blank.";
+    enquiryFeedback.className = "enquiry-feedback error";
+    return;
+  }
+  const payload = {customer_name:name,phone,email:email||null,property_id:propertyId||null,message:"Enquiry type: "+type+"\n\n"+details};
+  const submit = document.querySelector("#enquiry-submit");
+  submit.disabled = true;
+  enquiryFeedback.textContent = "Sending your enquiry securely…";
+  enquiryFeedback.className = "enquiry-feedback";
+  try {
+    const response = await fetch(PRIME_SUPABASE_URL + "/rest/v1/enquiries", {
+      method:"POST",
+      headers:{"apikey":PRIME_SUPABASE_KEY,"Authorization":"Bearer "+PRIME_SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=minimal"},
+      body:JSON.stringify(payload)
+    });
+    if (!response.ok) {
+      let detail = "";
+      try { detail = (await response.json()).message || ""; } catch {}
+      throw new Error(detail || "The enquiry could not be sent. Please try WhatsApp or call PRIME.");
+    }
+    enquiryForm.reset();
+    enquiryFeedback.textContent = "Thank you. Your enquiry has been received by PRIME. We will contact you using the details you provided.";
+    enquiryFeedback.className = "enquiry-feedback";
+  } catch (error) {
+    enquiryFeedback.textContent = error.message || "Unable to send your enquiry. Please contact PRIME on WhatsApp.";
+    enquiryFeedback.className = "enquiry-feedback error";
+  } finally { submit.disabled = false; }
+});
