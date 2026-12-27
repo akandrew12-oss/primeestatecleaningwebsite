@@ -785,6 +785,13 @@
   });
   $("uploadPhotos").addEventListener("click",uploadPropertyPhotos);
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab)));
+  document.querySelectorAll("[data-quick-tab]").forEach(button=>button.addEventListener("click",()=>{
+    activateTab(button.dataset.quickTab);
+    const target=button.dataset.quickTarget;
+    if(target) $(target).scrollIntoView({behavior:"smooth",block:"start"});
+    else $("appPanel").querySelector(".tabs").scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+
   $("refreshProperties").addEventListener("click",()=>loadProperties().catch(e=>alert(formatError(e))));
   $("refreshEnquiries").addEventListener("click",()=>loadEnquiries().catch(e=>alert(formatError(e))));
   $("refreshViewings").addEventListener("click",()=>loadViewings().catch(e=>alert(formatError(e))));
