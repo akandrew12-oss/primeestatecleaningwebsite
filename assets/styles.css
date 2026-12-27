@@ -51,3 +51,8 @@
 
 /* Photography for each PRIME service card */
 .services-grid{align-items:stretch}.service-card{overflow:hidden;display:flex;flex-direction:column}.service-photo{display:block;width:calc(100% + 56px);height:190px;max-width:none;margin:-28px -28px 22px;object-fit:cover;background:#e8eee9}.service-card .service-index{margin-bottom:8px}.service-card .service-symbol{display:none}.service-card h3{margin-top:8px}.service-card p{flex:1}.service-card>a{margin-top:18px}@media(max-width:700px){.service-photo{height:175px}}
+
+
+/* Two-column property cards on desktop, single column on mobile */
+@media(min-width:701px){.property-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.property-result{display:flex;flex-direction:column;min-width:0}.property-gallery{height:270px;min-height:270px}.property-gallery .gallery-main{min-height:190px}.property-gallery .gallery-main img{height:100%;min-height:190px;max-height:220px}.property-visual{min-height:270px}.property-result-content{flex:1;padding:22px}.property-result h3{font-size:20px}.property-facts{gap:18px;flex-wrap:wrap}}
+@media(max-width:700px){.property-list{grid-template-columns:1fr}.property-result{display:grid;grid-template-columns:1fr}}
