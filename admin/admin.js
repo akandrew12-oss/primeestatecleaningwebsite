@@ -468,10 +468,14 @@
     const offers=viewingRecords.filter(v=>["offer_made","negotiating"].includes(v.outcome)).length;
     const successful=viewingRecords.filter(v=>v.outcome==="successful").length;
     const followUps=viewingRecords.filter(v=>v.follow_up_date&&v.follow_up_date<=today&&!["successful","lost"].includes(v.outcome)).length;
+    const linkedRows=viewingRecords.filter(v=>v.enquiry_id);
+    const linkedEnquiryIds=[...new Set(linkedRows.map(v=>v.enquiry_id))];
+    const successfulLinkedIds=[...new Set(linkedRows.filter(v=>v.outcome==="successful").map(v=>v.enquiry_id))];
+    const linkedSuccessRate=linkedEnquiryIds.length?Math.round(successfulLinkedIds.length/linkedEnquiryIds.length*100)+"%":"—";
     const totals=$("viewingReportTotals");
     if(!totals||!$("viewingReportList")) return;
     totals.replaceChildren();
-    [["Total viewings",total],["Interested clients",interested],["Offers / negotiations",offers],["Successful deals",successful],["Follow-ups due",followUps]].forEach(([label,value])=>{
+    [["Total viewings",total],["Interested clients",interested],["Offers / negotiations",offers],["Successful deals",successful],["Follow-ups due",followUps],["Enquiries linked to viewings",linkedEnquiryIds.length],["Linked enquiries with successful deal",successfulLinkedIds.length],["Success rate of linked enquiries",linkedSuccessRate]].forEach(([label,value])=>{
       const box=document.createElement("div");box.className="item";
       const name=document.createElement("div");name.className="small";name.textContent=label;
       const count=document.createElement("div");count.className="stat";count.textContent=value;
@@ -485,12 +489,14 @@
       const interestedCount=rows.filter(v=>v.interest_level==="interested").length;
       const offerCount=rows.filter(v=>["offer_made","negotiating"].includes(v.outcome)).length;
       const successCount=rows.filter(v=>v.outcome==="successful").length;
+      const propertyLinkedIds=[...new Set(rows.filter(v=>v.enquiry_id).map(v=>v.enquiry_id))];
+      const propertySuccessfulIds=[...new Set(rows.filter(v=>v.enquiry_id&&v.outcome==="successful").map(v=>v.enquiry_id))];
       const dueCount=rows.filter(v=>v.follow_up_date&&v.follow_up_date<=today&&!["successful","lost"].includes(v.outcome)).length;
       const card=document.createElement("article");card.className="item";
       const heading=document.createElement("h3");heading.textContent=p.title;card.append(heading);
       const location=document.createElement("p");location.className="small";location.textContent=[p.location,p.transaction==="rent"?"For rent":"For sale"].filter(Boolean).join(" · ");card.append(location);
       const metrics=document.createElement("p");metrics.className="small";
-      metrics.textContent="Viewings: "+count+" · Interested: "+interestedCount+" · Offers / negotiations: "+offerCount+" · Successful: "+successCount+" · Follow-ups due: "+dueCount;
+      metrics.textContent="Viewings: "+count+" · Interested: "+interestedCount+" · Offers / negotiations: "+offerCount+" · Successful: "+successCount+" · Linked enquiries: "+propertyLinkedIds.length+" · Successful linked enquiries: "+propertySuccessfulIds.length+" · Follow-ups due: "+dueCount;
       card.append(metrics);
       const button=document.createElement("button");button.type="button";button.className="light";button.textContent="View client records";
       button.addEventListener("click",()=>{$("viewingPropertyFilter").value=p.id;$("viewingInterestFilter").value="all";$("viewingFollowUpFilter").value="all";renderViewings();$("viewingsList").scrollIntoView({behavior:"smooth",block:"start"});});
