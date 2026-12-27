@@ -749,7 +749,12 @@
 
   function activateTab(tab) {
     ["properties","enquiries","viewings","deals","add"].forEach(t=>{ $(t+"View").classList.toggle("hidden",t!==tab); });
-    document.querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("active",b.dataset.tab===tab);b.classList.toggle("light",b.dataset.tab!==tab);});
+    document.querySelectorAll("[data-tab]").forEach(b=>{
+      const selected=b.dataset.tab===tab;
+      b.classList.toggle("active",selected);
+      b.classList.toggle("light",!selected);
+      b.setAttribute("aria-pressed",String(selected));
+    });
   }
 
   $("loginForm").addEventListener("submit",async e=>{
