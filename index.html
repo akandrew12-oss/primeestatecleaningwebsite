@@ -108,6 +108,17 @@
             <label>Email address <span>(optional)</span><input name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com"></label>
             <label>What do you need?<select name="enquiry_type" required><option value="">Choose an enquiry type</option><option>Buying a property</option><option>Renting a property</option><option>Land or plots</option><option>Home cleaning</option><option>Office or commercial cleaning</option><option>Deep cleaning</option><option>Move-in / move-out cleaning</option><option>Post-construction cleaning</option><option>Property management</option><option>Other enquiry</option></select></label>
             <label class="enquiry-wide">Property listing <span>(optional)</span><select name="property_id" id="enquiry-property"><option value="">Not linked to a specific listing</option></select></label>
+            <div class="enquiry-wide cleaning-details" id="cleaning-details" hidden>
+              <p class="cleaning-details-title">Cleaning service details</p>
+              <div class="enquiry-form-grid cleaning-fields">
+                <label>Property type<select name="cleaning_property_type"><option value="">Choose property type</option><option>House</option><option>Apartment / flat</option><option>Office</option><option>Shop / commercial space</option><option>New building / renovation site</option><option>Other</option></select></label>
+                <label>Approximate size or number of rooms<input name="cleaning_size" type="text" maxlength="120" placeholder="e.g. 3 bedrooms, 2 bathrooms"></label>
+                <label>Cleaning location<input name="cleaning_location" type="text" maxlength="180" placeholder="Area and town"></label>
+                <label>Preferred service date<input name="cleaning_date" type="date"></label>
+                <label class="enquiry-wide">How often is the service needed?<select name="cleaning_frequency"><option value="">Select frequency (optional)</option><option>Once-off</option><option>Weekly</option><option>Twice a month</option><option>Monthly</option><option>To be discussed</option></select></label>
+              </div>
+              <p class="cleaning-details-help">These details help PRIME understand the work and prepare a suitable quotation. Final price and availability are confirmed after reviewing the requirements.</p>
+            </div>
             <label class="enquiry-wide">Your requirements<textarea name="message" rows="5" minlength="5" maxlength="2500" required placeholder="Tell us what you are looking for, your preferred area, timing or any details that will help us assist you."></textarea></label>
           </div>
           <div class="enquiry-trap" aria-hidden="true"><label>Leave this field empty<input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
@@ -130,6 +141,6 @@
     </div>
     <div class="footer-bottom"><small>© <span id="year"></span> PRIME Estate &amp; Cleaning Services. All rights reserved.</small><div class="footer-legal"><a href="privacy.html">Privacy notice</a><a href="terms.html">Website terms</a><a href="#home">Back to top ↑</a></div></div>
   </footer>
-  <script src="assets/properties.js?v=82"></script><script src="assets/site.js?v=82"></script>
+  <script src="assets/properties.js?v=83"></script><script src="assets/site.js?v=83"></script>
 </body>
 </html>
