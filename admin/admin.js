@@ -715,10 +715,19 @@
   }
 
   $("loginForm").addEventListener("submit",async e=>{
-    e.preventDefault();message("loginMessage","Signing in…");
-    const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
-    if(error){message("loginMessage",formatError(error),true);return;}
-    try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(err){hide("mfaPanel");hide("appPanel");show("loginPanel");message("loginMessage","Sign-in succeeded, but the dashboard could not load: "+formatError(err),true);}
+    e.preventDefault();
+    const form=e.currentTarget, button=form.querySelector('button[type="submit"]');
+    button.disabled=true;
+    message("loginMessage","Connecting securely to PRIME…");
+    try {
+      const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+      if(error) throw error;
+      const ready=await ensureMfa();
+      if(ready) await openDashboard();
+    } catch(err) {
+      hide("mfaPanel"); hide("appPanel"); show("loginPanel");
+      message("loginMessage","Login could not continue: "+formatError(err),true);
+    } finally { button.disabled=false; }
   });
   $("mfaForm").addEventListener("submit",async e=>{e.preventDefault();message("mfaMessage","Verifying…");try{await finishMfa($("mfaCode").value.trim());}catch(err){message("mfaMessage",formatError(err),true);}});
   $("propertyForm").addEventListener("submit",async e=>{
