@@ -121,7 +121,7 @@
     e.preventDefault();message("loginMessage","Signing in…");
     const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
     if(error){message("loginMessage",formatError(error),true);return;}
-    try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(err){message("mfaMessage",formatError(err),true);}
+    try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(err){hide("mfaPanel");hide("appPanel");show("loginPanel");message("loginMessage","Sign-in succeeded, but the dashboard could not load: "+formatError(err),true);}
   });
   $("mfaForm").addEventListener("submit",async e=>{e.preventDefault();message("mfaMessage","Verifying…");try{await finishMfa($("mfaCode").value.trim());}catch(err){message("mfaMessage",formatError(err),true);}});
   $("propertyForm").addEventListener("submit",async e=>{
