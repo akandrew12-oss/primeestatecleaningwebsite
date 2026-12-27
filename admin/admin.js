@@ -352,6 +352,7 @@
     $("closedEnquiryCount").textContent=countStatus("closed");
     renderEnquiries();
     renderDailyActivity();
+    renderBusinessOverview();
   }
   function populateViewingPropertyOptions() {
     const formSelect=$("viewingProperty"), filterSelect=$("viewingPropertyFilter");
