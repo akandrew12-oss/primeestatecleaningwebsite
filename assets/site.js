@@ -1,5 +1,7 @@
 const list = document.querySelector("#property-list");
-const properties = window.PRIME_PROPERTIES || [];
+let properties = window.PRIME_PROPERTIES || [];
+const PRIME_SUPABASE_URL = "https://dtsptsaqetbzpscjhzki.supabase.co";
+const PRIME_SUPABASE_KEY = "sb_publishable_b1OKeUHvXoqxcIVscMReuQ_4ieB9Iqo";
 let selectedTransaction = "all";
 const searchInput = document.querySelector("#property-search");
 const sortSelect = document.querySelector("#property-sort");
@@ -14,6 +16,35 @@ function escapeHTML(value){
 function isSafePropertyPhoto(path){
   return typeof path === "string" && /^assets\/properties\/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i.test(path) && !path.includes("..");
 }
+
+async function loadLiveProperties(){
+  try {
+    const headers = {"apikey":PRIME_SUPABASE_KEY,"Authorization":"Bearer "+PRIME_SUPABASE_KEY};
+    const response = await fetch(PRIME_SUPABASE_URL + "/rest/v1/properties?select=id,title,transaction,property_type,location,price_label,size_value,size_unit,description,status,created_at&status=eq.published&order=created_at.desc", {headers});
+    if(!response.ok) throw new Error("Public property request failed ("+response.status+").");
+    const rows = await response.json();
+    const live = await Promise.all(rows.map(async p => {
+      const photoResponse = await fetch(PRIME_SUPABASE_URL + "/rest/v1/property_photos?select=storage_path,alt_text,display_order&property_id=eq."+encodeURIComponent(p.id)+"&order=display_order.asc", {headers});
+      if(!photoResponse.ok) throw new Error("Property photo request failed ("+photoResponse.status+").");
+      const photoRows = await photoResponse.json();
+      const photos = photoRows.slice(0,10).map(photo => PRIME_SUPABASE_URL + "/storage/v1/object/public/prime-property-photos/" + photo.storage_path.split("/").map(encodeURIComponent).join("/"));
+      const size = p.size_value ? "Approximately " + Number(p.size_value).toLocaleString("en-US") + " " + (p.size_unit || "m²") : "";
+      return {
+        id:p.id, title:p.title, type:p.property_type, transaction:p.transaction,
+        location:p.location, size, description:p.description,
+        price:p.price_label || "Price on enquiry",
+        status:p.status === "published" ? "Enquire for availability" : p.status,
+        photos
+      };
+    }));
+    properties = live;
+    renderProperties();
+  } catch(error) {
+    console.error("PRIME live property loading failed:", error);
+    // Keep the safe static fallback visible if the public database cannot be reached.
+  }
+}
+
 function renderProperties(){
   const term = (searchInput?.value || "").trim().toLowerCase();
   const areaTerm = (heroArea?.value || "").trim().toLowerCase();
@@ -145,3 +176,4 @@ const nav = document.querySelector(".nav");
 toggle?.addEventListener("click", () => { const open = nav.classList.toggle("open"); toggle.setAttribute("aria-expanded", String(open)); toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu"); toggle.querySelector(".menu-label").textContent = open ? "CLOSE" : "MENU"; });
 nav?.querySelectorAll("a").forEach(a => a.addEventListener("click", () => { nav.classList.remove("open"); toggle?.setAttribute("aria-expanded", "false"); toggle?.setAttribute("aria-label", "Open menu"); const label = toggle?.querySelector(".menu-label"); if(label) label.textContent = "MENU"; }));
 renderProperties();
+loadLiveProperties();
