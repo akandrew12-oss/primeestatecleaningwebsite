@@ -5,7 +5,7 @@
   const PHOTO_BUCKET = "prime-property-photos";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const $ = (id) => document.getElementById(id);
-  let pendingFactorId = null, enrolment = false, currentUser = null, currentPhotoPropertyId = null;
+  let pendingFactorId = null, enrolment = false, currentUser = null, currentPhotoPropertyId = null, enquiryRecords = [];
   const show = (id) => $(id).classList.remove("hidden");
   const hide = (id) => $(id).classList.add("hidden");
   const message = (id, text, bad=false) => { const el=$(id); el.textContent=text; el.className=text ? "notice"+(bad?" error":"") : ""; };
@@ -173,23 +173,42 @@
     }
   }
 
-  async function loadEnquiries() {
-    const {data,error}=await db.from("enquiries").select("id,customer_name,phone,email,message,status,source,created_at").order("created_at",{ascending:false}).limit(100);
-    if(error) throw error;
-    $("enquiryCount").textContent=data.length;
+  function renderEnquiries() {
+    const query=$("enquirySearch").value.trim().toLowerCase();
+    const statusFilter=$("enquiryStatusFilter").value;
+    const sourceFilter=$("enquirySourceFilter").value;
+    const filtered=enquiryRecords.filter(e=>{
+      const text=[e.customer_name,e.phone,e.email,e.message].filter(Boolean).join(" ").toLowerCase();
+      return (!query||text.includes(query))&&(statusFilter==="all"||e.status===statusFilter)&&(sourceFilter==="all"||(e.source||"website")===sourceFilter);
+    });
+    $("enquiryFilterSummary").textContent="Showing "+filtered.length+" of "+enquiryRecords.length+" enquiries.";
     const host=$("enquiriesList");host.replaceChildren();
-    if(!data.length){host.textContent="No customer enquiries yet.";return;}
-    data.forEach(e=>{
+    if(!filtered.length){host.textContent=enquiryRecords.length?"No enquiries match these filters.":"No customer enquiries yet.";return;}
+    filtered.forEach(e=>{
       const card=document.createElement("article");card.className="item";
       const h=document.createElement("h3");h.textContent=e.customer_name+" · "+e.phone;card.append(h);
       const source=document.createElement("p");source.className="small";source.textContent=(e.source==="whatsapp"?"WhatsApp":"Website")+" enquiry";card.append(source);
       const details=document.createElement("p");details.className="small";details.textContent=[e.email,e.status,new Date(e.created_at).toLocaleString()].filter(Boolean).join(" · ");card.append(details);
       const body=document.createElement("p");body.textContent=e.message||"";card.append(body);
-      const select=document.createElement("select");["new","contacted","viewing","closed"].forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;o.selected=s===e.status;select.append(o);});
-      select.addEventListener("change",async()=>{const {error}=await db.from("enquiries").update({status:select.value}).eq("id",e.id);if(error){alert(formatError(error));select.value=e.status;}});card.append(select);host.append(card);
+      const select=document.createElement("select");select.setAttribute("aria-label","Update enquiry status for "+e.customer_name);
+      ["new","contacted","viewing","closed"].forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;o.selected=s===e.status;select.append(o);});
+      select.addEventListener("change",async()=>{
+        select.disabled=true;
+        const {error}=await db.from("enquiries").update({status:select.value}).eq("id",e.id);
+        if(error){alert(formatError(error));select.value=e.status;}
+        else {e.status=select.value;renderEnquiries();}
+        select.disabled=false;
+      });card.append(select);host.append(card);
     });
   }
 
+  async function loadEnquiries() {
+    const {data,error}=await db.from("enquiries").select("id,customer_name,phone,email,message,status,source,created_at").order("created_at",{ascending:false}).limit(100);
+    if(error) throw error;
+    enquiryRecords=data||[];
+    $("enquiryCount").textContent=enquiryRecords.length;
+    renderEnquiries();
+  }
   $("whatsappEnquiryForm").addEventListener("submit",async e=>{
     e.preventDefault();
     const form=e.currentTarget;
@@ -247,6 +266,7 @@
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab)));
   $("refreshProperties").addEventListener("click",()=>loadProperties().catch(e=>alert(formatError(e))));
   $("refreshEnquiries").addEventListener("click",()=>loadEnquiries().catch(e=>alert(formatError(e))));
+  ["enquirySearch","enquiryStatusFilter","enquirySourceFilter"].forEach(id=>$(id).addEventListener(id==="enquirySearch"?"input":"change",renderEnquiries));
   $("signOut").addEventListener("click",async()=>{await db.auth.signOut();currentUser=null;currentPhotoPropertyId=null;hide("appPanel");hide("mfaPanel");show("loginPanel");});
   db.auth.getSession().then(async({data,error})=>{if(error||!data.session)return;try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(e){message("loginMessage",formatError(e),true);}});
 })();
