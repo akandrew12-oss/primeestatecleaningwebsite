@@ -114,6 +114,41 @@
     });
   }
 
+  function renderBusinessOverview() {
+    const host=$("businessOverviewMetrics"), notes=$("businessOverviewNotes");
+    if(!host||!notes) return;
+    const published=propertyRecords.filter(p=>p.status==="published").length;
+    const drafts=propertyRecords.filter(p=>p.status!=="published").length;
+    const forSale=propertyRecords.filter(p=>p.transaction==="sale").length;
+    const forRent=propertyRecords.filter(p=>p.transaction==="rent").length;
+    const website=enquiryRecords.filter(e=>(e.source||"website")==="website").length;
+    const whatsapp=enquiryRecords.filter(e=>e.source==="whatsapp").length;
+    const newCount=enquiryRecords.filter(e=>(e.status||"new")==="new").length;
+    const contacted=enquiryRecords.filter(e=>e.status==="contacted").length;
+    const arranged=enquiryRecords.filter(e=>e.status==="viewing").length;
+    const closed=enquiryRecords.filter(e=>e.status==="closed").length;
+    const offers=viewingRecords.filter(v=>["offer_made","negotiating"].includes(v.outcome)).length;
+    const successful=viewingRecords.filter(v=>v.outcome==="successful").length;
+    const metrics=[
+      ["Published listings",published],
+      ["Draft listings",drafts],
+      ["Properties for sale",forSale],
+      ["Properties for rent",forRent],
+      ["Website enquiries",website],
+      ["WhatsApp enquiries",whatsapp],
+      ["Offers / negotiations",offers],
+      ["Successful deals recorded",successful]
+    ];
+    host.replaceChildren();
+    metrics.forEach(([label,value])=>{
+      const card=document.createElement("div");card.className="item";
+      const title=document.createElement("div");title.className="small";title.textContent=label;
+      const count=document.createElement("div");count.className="stat";count.textContent=value;
+      card.append(title,count);host.append(card);
+    });
+    notes.textContent="Enquiry pipeline (latest "+enquiryRecords.length+" loaded): "+newCount+" new · "+contacted+" contacted · "+arranged+" viewings arranged · "+closed+" closed. Viewing outcomes are based on "+viewingRecords.length+" recorded client viewings. A closed enquiry is not automatically counted as a completed sale or rental.";
+  }
+
   function renderProperties() {
     const query=$("propertySearch").value.trim().toLowerCase();
     const statusFilter=$("propertyStatusFilter").value;
@@ -150,6 +185,7 @@
     renderProperties();
     populateViewingPropertyOptions();
     renderViewingReport();
+    renderBusinessOverview();
   }
 
   function editProperty(p) {
@@ -433,7 +469,15 @@
     renderProperties();
     renderViewingReport();
     renderDailyActivity();
+    renderBusinessOverview();
   }
+
+  $("refreshBusinessOverview").addEventListener("click",async()=>{
+    const button=$("refreshBusinessOverview");button.disabled=true;button.textContent="Refreshing…";
+    try { await Promise.all([loadProperties(),loadEnquiries(),loadViewings()]); }
+    catch(error) { alert("Could not refresh the business overview: "+formatError(error)); }
+    finally { button.disabled=false;button.textContent="Refresh overview"; }
+  });
 
   $("viewingForm").addEventListener("submit",async e=>{
     e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),editId=form.dataset.editId;
