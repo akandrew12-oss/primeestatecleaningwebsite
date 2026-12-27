@@ -130,6 +130,8 @@
     const closed=enquiryRecords.filter(e=>e.status==="closed").length;
     const offers=viewingRecords.filter(v=>["offer_made","negotiating"].includes(v.outcome)).length;
     const successful=viewingRecords.filter(v=>v.outcome==="successful").length;
+    const commissionByCurrency={};
+    dealRecords.forEach(d=>{if(d.commission_received!==null&&d.commission_received!==undefined){const c=d.currency||"ZMW";commissionByCurrency[c]=(commissionByCurrency[c]||0)+(Number(d.commission_received)||0);}});
     const metrics=[
       ["Published listings",published],
       ["Draft listings",drafts],
@@ -138,7 +140,9 @@
       ["Website enquiries",website],
       ["WhatsApp enquiries",whatsapp],
       ["Offers / negotiations",offers],
-      ["Successful deals recorded",successful]
+      ["Viewings marked successful",successful],
+      ["Completed transactions recorded",dealRecords.length],
+      ...Object.entries(commissionByCurrency).map(([currency,amount])=>["PRIME commission actually received ("+currency+")",dealMoney(amount,currency)])
     ];
     host.replaceChildren();
     metrics.forEach(([label,value])=>{
@@ -147,7 +151,7 @@
       const count=document.createElement("div");count.className="stat";count.textContent=value;
       card.append(title,count);host.append(card);
     });
-    notes.textContent="Enquiry pipeline (latest "+enquiryRecords.length+" records loaded): "+newCount+" new · "+contacted+" contacted · "+arranged+" viewings arranged · "+closed+" closed. Viewing outcomes are based on "+viewingRecords.length+" recorded client viewings. A closed enquiry is not automatically counted as a completed sale or rental.";
+    notes.textContent="Enquiry pipeline (latest "+enquiryRecords.length+" records loaded): "+newCount+" new · "+contacted+" contacted · "+arranged+" viewings arranged · "+closed+" closed. Viewing outcomes are based on "+viewingRecords.length+" recorded client viewings. Completed transactions come from the separate deal register ("+dealRecords.length+" records); a closed enquiry or successful viewing is not automatically counted as a completed sale or rental.";
     const priority=$("enquiryPriorityList");
     if(priority){
       priority.replaceChildren();
@@ -543,6 +547,7 @@
     dealRecords=data||[];
     populateDealOptions();
     renderDeals();
+    renderBusinessOverview();
   }
 
   function renderDeals() {
@@ -597,7 +602,7 @@
 
   $("refreshBusinessOverview").addEventListener("click",async()=>{
     const button=$("refreshBusinessOverview");button.disabled=true;button.textContent="Refreshing…";
-    try { await Promise.all([loadProperties(),loadEnquiries(),loadViewings()]); }
+    try { await Promise.all([loadProperties(),loadEnquiries(),loadViewings(),loadDeals()]); }
     catch(error) { alert("Could not refresh the business overview: "+formatError(error)); }
     finally { button.disabled=false;button.textContent="Refresh overview"; }
   });
