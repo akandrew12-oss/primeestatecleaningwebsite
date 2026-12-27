@@ -71,9 +71,16 @@ Deno.serve(async (req) => {
       const files = form.getAll("photos").filter((v): v is File => v instanceof File);
       if (!files.length || files.length > 10) return json(req, { error: "Select between 1 and 10 photos per upload." }, 400);
 
-      const { data: property, error: propertyError } = await admin
+      // Verify the property through the signed-in staff session. Staff already
+      // have read access to their own property records under the dashboard RLS policy.
+      // This avoids treating service-role configuration/query failures as a missing row.
+      const { data: property, error: propertyError } = await userClient
         .from("properties").select("id").eq("id", propertyId).maybeSingle();
-      if (propertyError || !property) return json(req, { error: "Property not found." }, 404);
+      if (propertyError) {
+        console.error("Property verification failed:", propertyError.message);
+        return json(req, { error: "Could not verify this property in the database. Please refresh the dashboard and try again." }, 500);
+      }
+      if (!property) return json(req, { error: "This property record was not found. Please reopen it from the Properties list and try again." }, 404);
 
       const { count, error: countError } = await admin
         .from("property_photos").select("id", { count: "exact", head: true }).eq("property_id", propertyId);
