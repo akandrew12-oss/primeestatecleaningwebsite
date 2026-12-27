@@ -312,7 +312,27 @@
         const text=["PRIME property viewing","Property: "+(propertyNames.get(v.property_id)||""),"Client: "+v.client_name,"Phone: "+v.phone,"Viewing: "+new Date(v.viewing_at).toLocaleString(),"Attendees: "+v.attendees_count,"Interest: "+v.interest_level,"Outcome: "+v.outcome,"Feedback: "+(v.feedback||""),"Follow-up: "+(v.follow_up_date||"Not set"),"Notes: "+(v.notes||"")].join("\n");
         try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);else{const temp=document.createElement("textarea");temp.value=text;document.body.append(temp);temp.select();if(!document.execCommand("copy"))throw new Error();temp.remove();}copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy viewing record",1800);}catch{alert("Could not copy the viewing record.");}
       });
-      actions.append(copy);card.append(actions);host.append(card);
+      actions.append(copy);
+      const edit=document.createElement("button");edit.type="button";edit.className="light";edit.textContent="Edit viewing record";
+      edit.addEventListener("click",()=>{
+        const form=$("viewingForm");
+        form.dataset.editId=v.id;
+        $("viewingProperty").value=v.property_id;
+        $("viewingClientName").value=v.client_name||"";
+        $("viewingPhone").value=v.phone||"";
+        const viewed=new Date(v.viewing_at);
+        $("viewingDate").value=new Date(viewed.getTime()-viewed.getTimezoneOffset()*60000).toISOString().slice(0,16);
+        $("viewingAttendees").value=v.attendees_count||1;
+        $("viewingInterest").value=v.interest_level||"considering";
+        $("viewingOutcome").value=v.outcome||"pending";
+        $("viewingFollowUp").value=v.follow_up_date||"";
+        $("viewingFeedback").value=v.feedback||"";
+        $("viewingNotes").value=v.notes||"";
+        form.querySelector('button[type="submit"]').textContent="Update viewing record";
+        show("cancelViewingEdit");
+        form.scrollIntoView({behavior:"smooth",block:"center"});
+      });
+      actions.append(edit);card.append(actions);host.append(card);
     });
   }
 
@@ -365,8 +385,8 @@
   }
 
   $("viewingForm").addEventListener("submit",async e=>{
-    e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]');
-    submit.disabled=true;message("viewingMessage","Saving viewing record…");
+    e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),editId=form.dataset.editId;
+    submit.disabled=true;message("viewingMessage",editId?"Updating viewing record…":"Saving viewing record…");
     const payload={
       property_id:$("viewingProperty").value,
       client_name:$("viewingClientName").value.trim(),
@@ -381,10 +401,13 @@
       recorded_by:currentUser?.id||null
     };
     try{
-      const {error}=await db.from("property_viewings").insert(payload);
-      if(error)throw error;
-      form.reset();$("viewingAttendees").value="1";$("viewingDate").value="";
-      message("viewingMessage","Viewing record saved successfully.");
+      const result=editId
+        ? await db.from("property_viewings").update(payload).eq("id",editId)
+        : await db.from("property_viewings").insert(payload);
+      if(result.error)throw result.error;
+      form.reset();delete form.dataset.editId;$("viewingAttendees").value="1";$("viewingDate").value="";
+      submit.textContent="Save viewing record";hide("cancelViewingEdit");
+      message("viewingMessage",editId?"Viewing record updated successfully.":"Viewing record saved successfully.");
       await loadViewings();
     }catch(error){message("viewingMessage",formatError(error),true);}
     finally{submit.disabled=false;}
@@ -448,6 +471,11 @@
   $("refreshProperties").addEventListener("click",()=>loadProperties().catch(e=>alert(formatError(e))));
   $("refreshEnquiries").addEventListener("click",()=>loadEnquiries().catch(e=>alert(formatError(e))));
   $("refreshViewings").addEventListener("click",()=>loadViewings().catch(e=>alert(formatError(e))));
+  $("cancelViewingEdit").addEventListener("click",()=>{
+    const form=$("viewingForm");form.reset();delete form.dataset.editId;
+    $("viewingAttendees").value="1";form.querySelector('button[type="submit"]').textContent="Save viewing record";
+    hide("cancelViewingEdit");message("viewingMessage","Editing cancelled.");
+  });
   ["viewingPropertyFilter","viewingInterestFilter"].forEach(id=>$(id).addEventListener("change",renderViewings));
   ["enquirySearch","enquiryStatusFilter","enquirySourceFilter"].forEach(id=>$(id).addEventListener(id==="enquirySearch"?"input":"change",renderEnquiries));
   $("propertySearch").addEventListener("input",renderProperties);
