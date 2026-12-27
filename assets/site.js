@@ -35,6 +35,13 @@ function renderProperties(){
       '<p class="property-description">' + p.description + '</p><div class="property-result-bottom"><small>Enquire for full details and viewing arrangements</small><a href="https://wa.me/260976925565?text=' + message + '" target="_blank" rel="noopener">Enquire on WhatsApp →</a></div></div></article>';
   }).join("");
 }
+document.querySelectorAll("[data-transaction]").forEach(link => {
+  link.addEventListener("click", () => {
+    selectedTransaction = link.dataset.transaction;
+    document.querySelectorAll("[data-filter]").forEach(tab => tab.classList.toggle("active", tab.dataset.filter === selectedTransaction));
+    renderProperties();
+  });
+});
 document.querySelectorAll("[data-filter]").forEach(button => {
   button.addEventListener("click", () => {
     selectedTransaction = button.dataset.filter;
