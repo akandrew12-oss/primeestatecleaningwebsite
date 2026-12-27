@@ -73,10 +73,13 @@ function renderProperties(){
   if(sort === "location") matches.sort((a,b)=>a.location.localeCompare(b.location));
   count.textContent = matches.length + (matches.length === 1 ? " property" : " properties");
   if (!matches.length) {
-    const message = selectedTransaction === "rent" && !term && !areaTerm
-      ? "There are no confirmed rental listings at the moment. Contact PRIME and we can help with your search."
-      : "No confirmed listings match those filters. Try another search or contact PRIME for assistance.";
-    list.innerHTML = '<div class="listing-empty"><strong>No listings found</strong><br>' + message + '</div>';
+    const searchedArea = heroArea?.value.trim();
+    const message = searchedArea
+      ? "There are currently no published properties listed in " + escapeHTML(searchedArea) + ". Please contact PRIME and we can help you find available options in this area."
+      : selectedTransaction === "rent" && !term
+        ? "There are no confirmed rental listings at the moment. Contact PRIME and we can help with your search."
+        : "No properties are currently available for that search. Try another area or contact PRIME for assistance.";
+    list.innerHTML = '<div class="listing-empty"><strong>No properties currently listed' + (searchedArea ? ' in ' + escapeHTML(searchedArea) : '') + '</strong><br>' + message + '</div>';
     return;
   }
   list.innerHTML = matches.map(p => {
