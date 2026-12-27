@@ -45,6 +45,7 @@ async function loadLiveProperties(){
         location:p.location, size, bedrooms:p.bedrooms, bathrooms:p.bathrooms, description:p.description,
         price:p.price_label || "Price on enquiry",
         status:p.status === "published" ? "Enquire for availability" : p.status,
+        isPublished:p.status === "published",
         photos
       };
     }));
@@ -282,7 +283,7 @@ function refreshEnquiryPropertyOptions() {
   if (!enquiryProperty) return;
   const selected = enquiryProperty.value;
   enquiryProperty.replaceChildren(new Option("Not linked to a specific listing", ""));
-  properties.filter(p => p.id && p.status === "published").forEach(p => {
+  properties.filter(p => p.id && p.isPublished === true).forEach(p => {
     enquiryProperty.add(new Option(p.title + " — " + p.location, p.id));
   });
   if (selected && [...enquiryProperty.options].some(o => o.value === selected)) enquiryProperty.value = selected;
@@ -302,7 +303,7 @@ enquiryForm?.addEventListener("submit", async event => {
   const type = String(form.get("enquiry_type") || "").trim();
   const details = String(form.get("message") || "").trim();
   const propertyId = String(form.get("property_id") || "").trim();
-  if (propertyId && !properties.some(p => p.id === propertyId && p.status === "published")) {
+  if (propertyId && !properties.some(p => p.id === propertyId && p.isPublished === true)) {
     enquiryFeedback.textContent = "Please choose a current published property or leave the listing field blank.";
     enquiryFeedback.className = "enquiry-feedback error";
     return;
