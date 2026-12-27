@@ -13,6 +13,9 @@ const heroType = document.querySelector("#search-type");
 function escapeHTML(value){
   return String(value ?? "").replace(/[&<>"\']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","\'":"&#39;"}[char]));
 }
+function normalizeSearchText(value){
+  return String(value ?? "").toLocaleLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+}
 function isSafePropertyPhoto(path){
   if (typeof path !== "string" || path.includes("..")) return false;
   if (/^assets\/properties\/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i.test(path)) return true;
@@ -55,13 +58,13 @@ async function loadLiveProperties(){
 }
 
 function renderProperties(){
-  const term = (searchInput?.value || "").trim().toLowerCase();
-  const areaTerm = (heroArea?.value || "").trim().toLowerCase();
+  const term = normalizeSearchText(searchInput?.value);
+  const areaTerm = normalizeSearchText(heroArea?.value);
   const typeFilter = heroType?.value || "all";
   let matches = properties.filter(p => {
     const transactionMatch = selectedTransaction === "all" || p.transaction === selectedTransaction || (selectedTransaction === "plot" && /land|plot/i.test(p.type));
-    const searchMatch = !term || [p.title,p.type,p.location,p.description,p.size].join(" ").toLowerCase().includes(term);
-    const areaMatch = !areaTerm || p.location.toLowerCase().includes(areaTerm);
+    const searchMatch = !term || normalizeSearchText([p.title,p.type,p.location,p.description,p.size].join(" ")).includes(term);
+    const areaMatch = !areaTerm || normalizeSearchText(p.location).includes(areaTerm);
     const typeMatch = typeFilter === "all" || (typeFilter === "commercial" && /commercial/i.test(p.type)) || (typeFilter === "residential" && /residential|house|home/i.test(p.type)) || (typeFilter === "land" && /land|plot/i.test(p.type));
     return transactionMatch && searchMatch && areaMatch && typeMatch;
   });
