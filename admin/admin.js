@@ -588,6 +588,10 @@
       card.append(title,detail,commission);
       if(d.phone){const contact=document.createElement("p");contact.className="small";contact.textContent="Customer phone: "+d.phone;card.append(contact);}
       if(d.notes){const note=document.createElement("p");note.className="small";note.textContent=d.notes;card.append(note);}
+      const actions=document.createElement("div");actions.className="row";
+      const edit=document.createElement("button");edit.type="button";edit.className="light";edit.textContent="Edit deal";
+      edit.addEventListener("click",()=>editDeal(d.id));
+      actions.append(edit);card.append(actions);
       host.append(card);
     });
   }
@@ -630,24 +634,51 @@
     const property=propertyRecords.find(p=>p.id===$("dealProperty").value);
     if(property&&(property.transaction==="sale"||property.transaction==="rent")) $("dealType").value=property.transaction;
   });
+  function editDeal(id) {
+    const deal=dealRecords.find(d=>d.id===id);if(!deal)return;
+    const form=$("dealForm");form.dataset.editId=deal.id;
+    $("dealProperty").value=deal.property_id;
+    $("dealEnquiry").value=deal.enquiry_id||"";
+    $("dealType").value=deal.transaction_type;
+    $("dealDate").value=deal.completed_on;
+    $("dealCustomer").value=deal.customer_name;
+    $("dealPhone").value=deal.phone||"";
+    $("dealAmount").value=deal.deal_amount;
+    $("dealCurrency").value=deal.currency||"ZMW";
+    $("dealCommission").value=deal.commission_received??"";
+    $("dealNotes").value=deal.notes||"";
+    form.querySelector('button[type="submit"]').textContent="Update completed deal";
+    show("cancelDealEdit");
+    message("dealMessage","Editing this completed deal. Save your changes to update the register.");
+    form.scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  function cancelDealEdit() {
+    const form=$("dealForm");delete form.dataset.editId;form.reset();
+    $("dealDate").value=localDateKey();
+    form.querySelector('button[type="submit"]').textContent="Save completed deal";
+    hide("cancelDealEdit");message("dealMessage","Editing cancelled.");
+  }
+  $("cancelDealEdit").addEventListener("click",cancelDealEdit);
   $("dealForm").addEventListener("submit",async e=>{
     e.preventDefault();
-    const form=e.currentTarget,button=form.querySelector('button[type="submit"]');
-    button.disabled=true;message("dealMessage","Saving completed deal…");
+    const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),editId=form.dataset.editId;
+    button.disabled=true;message("dealMessage",editId?"Updating completed deal…":"Saving completed deal…");
     const payload={
       property_id:$("dealProperty").value,enquiry_id:$("dealEnquiry").value||null,
       transaction_type:$("dealType").value,customer_name:$("dealCustomer").value.trim(),
       phone:$("dealPhone").value.trim()||null,deal_amount:Number($("dealAmount").value),
       currency:$("dealCurrency").value,
       commission_received:$("dealCommission").value===""?null:Number($("dealCommission").value),
-      completed_on:$("dealDate").value,notes:$("dealNotes").value.trim()||null,
-      recorded_by:currentUser?.id||null
+      completed_on:$("dealDate").value,notes:$("dealNotes").value.trim()||null
     };
     try{
-      const {error}=await db.from("property_deals").insert(payload);
-      if(error) throw error;
-      form.reset();$("dealDate").value=localDateKey();
-      message("dealMessage","Completed deal saved successfully.");
+      const result=editId
+        ? await db.from("property_deals").update(payload).eq("id",editId)
+        : await db.from("property_deals").insert({...payload,recorded_by:currentUser?.id||null});
+      if(result.error) throw result.error;
+      delete form.dataset.editId;form.reset();$("dealDate").value=localDateKey();
+      button.textContent="Save completed deal";hide("cancelDealEdit");
+      message("dealMessage",editId?"Completed deal updated successfully.":"Completed deal saved successfully.");
       await loadDeals();
     }catch(error){message("dealMessage",formatError(error),true);}
     finally{button.disabled=false;}
