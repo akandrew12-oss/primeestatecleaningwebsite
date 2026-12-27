@@ -89,11 +89,14 @@
       const h=document.createElement("h3");h.textContent=p.title;card.append(h);
       const detail=document.createElement("p");detail.className="small";detail.textContent=[p.location,p.transaction==="sale"?"For sale":"For rent",p.property_type,p.bedrooms!=null?p.bedrooms+" bedrooms":null,p.bathrooms!=null?p.bathrooms+" bathrooms":null,p.price_label,p.status==="published"?"Published":"Draft"].filter(Boolean).join(" · ");card.append(detail);
       const desc=document.createElement("p");desc.textContent=p.description||"";card.append(desc);
+      if(p.created_at){const created=document.createElement("p");created.className="small";created.textContent="Added "+new Date(p.created_at).toLocaleDateString();card.append(created);}
       const actions=document.createElement("div");actions.className="actions";
       const toggle=document.createElement("button");toggle.className="light";toggle.textContent=p.status==="published"?"Unpublish":"Publish";
       toggle.addEventListener("click",async()=>{toggle.disabled=true;const next=p.status==="published"?"draft":"published";const {error}=await db.from("properties").update({status:next}).eq("id",p.id);if(error)alert(formatError(error));await loadProperties();});
       const edit=document.createElement("button");edit.className="secondary";edit.textContent="Edit";edit.addEventListener("click",()=>editProperty(p));
-      actions.append(toggle,edit);card.append(actions);host.append(card);
+      actions.append(toggle,edit);
+      if(p.status==="published"){const view=document.createElement("a");view.href="../#properties";view.target="_blank";view.rel="noopener";view.textContent="View public listings";view.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(view);}
+      card.append(actions);host.append(card);
     });
   }
 
