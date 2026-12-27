@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
     // This uses the same own-membership RLS policy as the working dashboard.
     const { data: staff, error: staffError } = await userClient
       .from("prime_staff").select("role,active").eq("user_id", userData.user.id).maybeSingle();
-    if (staffError || !staff?.active || !["owner", "editor"].includes(staff.role)) {
+    if (staffError || !staff?.active || !["owner", "website_admin"].includes(staff.role)) {
       return json(req, { error: "You are not authorised to manage property photos." }, 403);
     }
 
