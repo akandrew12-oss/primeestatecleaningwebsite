@@ -225,6 +225,19 @@
         } catch(error) { alert("Could not copy enquiry details. Please select and copy the message manually."); }
       });
       actions.append(copy);
+      const quickStatus=(next,label)=>{
+        const button=document.createElement("button");button.type="button";button.className="light";button.textContent=label;
+        button.disabled=e.status===next;
+        button.addEventListener("click",async()=>{
+          button.disabled=true;
+          const {error}=await db.from("enquiries").update({status:next}).eq("id",e.id);
+          if(error){alert(formatError(error));button.disabled=false;return;}
+          e.status=next;renderEnquiries();
+        });
+        actions.append(button);
+      };
+      quickStatus("contacted","Mark contacted");
+      quickStatus("viewing","Mark viewing arranged");
       card.append(actions);
       const body=document.createElement("p");body.textContent=e.message||"";card.append(body);
       const select=document.createElement("select");select.setAttribute("aria-label","Update enquiry status for "+e.customer_name);
