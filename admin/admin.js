@@ -70,7 +70,7 @@
     }
     $("signedInAs").textContent=user.email+" · "+staff.role;
     hide("loginPanel");hide("mfaPanel");show("appPanel");
-    await Promise.all([loadProperties(),loadEnquiries(),loadViewings().catch(error=>{ $("viewingCount").textContent="—"; message("viewingMessage","Database setup required: run supabase/migrations/007_property_viewings.sql in the Supabase SQL Editor, then refresh this section.",true); console.error(error); })]);
+    await Promise.all([loadProperties(),loadEnquiries(),loadViewings().catch(error=>{ $("viewingCount").textContent="—"; message("viewingMessage","Database setup required: confirm migrations 007_property_viewings.sql and 008_link_viewings_to_enquiries.sql have both been run in the Supabase SQL Editor, then refresh this section.",true); console.error(error); })]);
   }
 
   function localDateKey(value=new Date()) {
