@@ -119,8 +119,8 @@
     if(!host||!notes) return;
     const published=propertyRecords.filter(p=>p.status==="published").length;
     const drafts=propertyRecords.filter(p=>p.status!=="published").length;
-    const forSale=propertyRecords.filter(p=>p.transaction==="sale").length;
-    const forRent=propertyRecords.filter(p=>p.transaction==="rent").length;
+    const forSale=propertyRecords.filter(p=>p.status==="published"&&p.transaction==="sale").length;
+    const forRent=propertyRecords.filter(p=>p.status==="published"&&p.transaction==="rent").length;
     const website=enquiryRecords.filter(e=>(e.source||"website")==="website").length;
     const whatsapp=enquiryRecords.filter(e=>e.source==="whatsapp").length;
     const newCount=enquiryRecords.filter(e=>(e.status||"new")==="new").length;
@@ -132,8 +132,8 @@
     const metrics=[
       ["Published listings",published],
       ["Draft listings",drafts],
-      ["Properties for sale",forSale],
-      ["Properties for rent",forRent],
+      ["Published for sale",forSale],
+      ["Published for rent",forRent],
       ["Website enquiries",website],
       ["WhatsApp enquiries",whatsapp],
       ["Offers / negotiations",offers],
@@ -146,7 +146,7 @@
       const count=document.createElement("div");count.className="stat";count.textContent=value;
       card.append(title,count);host.append(card);
     });
-    notes.textContent="Enquiry pipeline (latest "+enquiryRecords.length+" loaded): "+newCount+" new · "+contacted+" contacted · "+arranged+" viewings arranged · "+closed+" closed. Viewing outcomes are based on "+viewingRecords.length+" recorded client viewings. A closed enquiry is not automatically counted as a completed sale or rental.";
+    notes.textContent="Enquiry pipeline (latest "+enquiryRecords.length+" records loaded): "+newCount+" new · "+contacted+" contacted · "+arranged+" viewings arranged · "+closed+" closed. Viewing outcomes are based on "+viewingRecords.length+" recorded client viewings. A closed enquiry is not automatically counted as a completed sale or rental.";
   }
 
   function renderProperties() {
