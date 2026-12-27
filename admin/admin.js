@@ -73,6 +73,47 @@
     await Promise.all([loadProperties(),loadEnquiries(),loadViewings().catch(error=>{ $("viewingCount").textContent="—"; message("viewingMessage","Database setup required: run supabase/migrations/007_property_viewings.sql in the Supabase SQL Editor, then refresh this section.",true); console.error(error); })]);
   }
 
+  function localDateKey(value=new Date()) {
+    const d=value instanceof Date?value:new Date(value);
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  }
+
+  function renderDailyActivity() {
+    const today=localDateKey();
+    const todaysEnquiries=enquiryRecords.filter(e=>localDateKey(e.created_at)===today);
+    const todaysViewings=viewingRecords.filter(v=>localDateKey(v.viewing_at)===today);
+    const due=viewingRecords.filter(v=>v.follow_up_date&&v.follow_up_date<=today&&!["successful","lost"].includes(v.outcome));
+    const offers=viewingRecords.filter(v=>["offer_made","negotiating"].includes(v.outcome));
+    $("dailyActivityDate").textContent="Today · "+new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" (Lusaka local time)";
+    const metrics=$("dailyActivityMetrics");metrics.replaceChildren();
+    [["New enquiries today",todaysEnquiries.length,"enquiries"],["Property viewings today",todaysViewings.length,"viewings"],["Follow-ups due",due.length,"due"],["Offers / negotiations",offers.length,"offers"]].forEach(([label,value,kind])=>{
+      const card=document.createElement("div");card.className="item";
+      const name=document.createElement("div");name.className="small";name.textContent=label;
+      const count=document.createElement("div");count.className="stat";count.textContent=value;
+      const action=document.createElement("button");action.type="button";action.className="light";action.textContent=kind==="enquiries"?"Open enquiries":kind==="viewings"?"Open today's viewings":kind==="due"?"Open due follow-ups":"Open viewing records";
+      action.addEventListener("click",()=>{
+        if(kind==="enquiries")activateTab("enquiries");
+        else {activateTab("viewings");$("viewingFollowUpFilter").value=kind==="due"?"due":"all";if(kind==="offers")$("viewingOutcomeFilter")?.value==="all";renderViewings();}
+        if(kind==="viewings"){$("viewingFollowUpFilter").value="all";renderViewings();}
+        (kind==="enquiries"?$("enquiriesView"):$("viewingsView")).scrollIntoView({behavior:"smooth",block:"start"});
+      });
+      card.append(name,count,action);metrics.append(card);
+    });
+    const feed=$("dailyActivityFeed");feed.replaceChildren();
+    const heading=document.createElement("h3");heading.textContent="Today's enquiries and viewings";feed.append(heading);
+    const events=[
+      ...todaysEnquiries.map(e=>({time:new Date(e.created_at),label:"Enquiry · "+e.customer_name,detail:e.property_title||"General enquiry",tab:"enquiries"})),
+      ...todaysViewings.map(v=>({time:new Date(v.viewing_at),label:"Viewing · "+v.client_name,detail:propertyRecords.find(p=>p.id===v.property_id)?.title||"Property viewing",tab:"viewings"}))
+    ].sort((a,b)=>b.time-a.time);
+    if(!events.length){const empty=document.createElement("p");empty.className="small";empty.textContent="No enquiries or viewings recorded today yet. New activity will appear here as it is saved.";feed.append(empty);}
+    events.slice(0,8).forEach(event=>{
+      const row=document.createElement("div");row.className="item";
+      const title=document.createElement("strong");title.textContent=event.label;
+      const detail=document.createElement("p");detail.className="small";detail.textContent=event.detail+" · "+event.time.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+      row.append(title,detail);feed.append(row);
+    });
+  }
+
   function renderProperties() {
     const query=$("propertySearch").value.trim().toLowerCase();
     const statusFilter=$("propertyStatusFilter").value;
@@ -274,6 +315,7 @@
     $("viewingEnquiryCount").textContent=countStatus("viewing");
     $("closedEnquiryCount").textContent=countStatus("closed");
     renderEnquiries();
+    renderDailyActivity();
   }
   function populateViewingPropertyOptions() {
     const formSelect=$("viewingProperty"), filterSelect=$("viewingPropertyFilter");
@@ -390,6 +432,7 @@
     renderViewings();
     renderProperties();
     renderViewingReport();
+    renderDailyActivity();
   }
 
   $("viewingForm").addEventListener("submit",async e=>{
@@ -479,6 +522,7 @@
   $("refreshProperties").addEventListener("click",()=>loadProperties().catch(e=>alert(formatError(e))));
   $("refreshEnquiries").addEventListener("click",()=>loadEnquiries().catch(e=>alert(formatError(e))));
   $("refreshViewings").addEventListener("click",()=>loadViewings().catch(e=>alert(formatError(e))));
+  $("refreshActivity").addEventListener("click",async()=>{try{await Promise.all([loadEnquiries(),loadViewings()]);}catch(e){alert(formatError(e));}});
   $("cancelViewingEdit").addEventListener("click",()=>{
     const form=$("viewingForm");form.reset();delete form.dataset.editId;
     $("viewingAttendees").value="1";form.querySelector('button[type="submit"]').textContent="Save viewing record";
