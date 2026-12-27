@@ -60,8 +60,10 @@
     const {data,error}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if(error) throw error;
     if(data.currentLevel!=="aal2") throw new Error("Authenticator verification did not reach the required security level. Please try again.");
-    hide("mfaPanel"); hide("enrolArea"); $("mfaCode").value="";
+    $("mfaCode").value="";
+    /* Keep the MFA panel visible until owner permissions and dashboard data load successfully. */
     await openDashboard();
+    hide("enrolArea");
   }
   async function openDashboard() {
     const {data:{user},error:userError}=await db.auth.getUser();
