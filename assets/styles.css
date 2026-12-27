@@ -56,3 +56,6 @@
 /* Two-column property cards on desktop, single column on mobile */
 @media(min-width:701px){.property-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.property-result{display:flex;flex-direction:column;min-width:0}.property-gallery{height:270px;min-height:270px}.property-gallery .gallery-main{min-height:190px}.property-gallery .gallery-main img{height:100%;min-height:190px;max-height:220px}.property-visual{min-height:270px}.property-result-content{flex:1;padding:22px}.property-result h3{font-size:20px}.property-facts{gap:18px;flex-wrap:wrap}}
 @media(max-width:700px){.property-list{grid-template-columns:1fr}.property-result{display:grid;grid-template-columns:1fr}}
+
+/* Keep property-card descriptions concise and consistent */
+.property-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;max-height:5.0em}
