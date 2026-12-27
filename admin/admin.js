@@ -74,7 +74,7 @@
   }
 
   async function loadProperties() {
-    const {data,error}=await db.from("properties").select("id,title,transaction,property_type,location,price_label,size_value,size_unit,description,status,created_at").order("created_at",{ascending:false});
+    const {data,error}=await db.from("properties").select("id,title,transaction,property_type,location,price_label,size_value,size_unit,bedrooms,bathrooms,description,status,created_at").order("created_at",{ascending:false});
     if(error) throw error;
     $("propertyCount").textContent=data.length;
     const host=$("propertiesList");host.replaceChildren();
@@ -82,7 +82,7 @@
     data.forEach(p=>{
       const card=document.createElement("article");card.className="item";
       const h=document.createElement("h3");h.textContent=p.title;card.append(h);
-      const detail=document.createElement("p");detail.className="small";detail.textContent=[p.location,p.transaction==="sale"?"For sale":"For rent",p.property_type,p.price_label,p.status].filter(Boolean).join(" · ");card.append(detail);
+      const detail=document.createElement("p");detail.className="small";detail.textContent=[p.location,p.transaction==="sale"?"For sale":"For rent",p.property_type,p.bedrooms!=null?p.bedrooms+" bedrooms":null,p.bathrooms!=null?p.bathrooms+" bathrooms":null,p.price_label,p.status].filter(Boolean).join(" · ");card.append(detail);
       const desc=document.createElement("p");desc.textContent=p.description||"";card.append(desc);
       const actions=document.createElement("div");actions.className="actions";
       const toggle=document.createElement("button");toggle.className="light";toggle.textContent=p.status==="published"?"Unpublish":"Publish";
@@ -93,7 +93,7 @@
   }
 
   function editProperty(p) {
-    $("title").value=p.title;$("transaction").value=p.transaction;$("propertyType").value=p.property_type;$("location").value=p.location;$("price").value=p.price_label;$("size").value=p.size_value??"";$("sizeUnit").value=p.size_unit||"m²";$("description").value=p.description||"";$("status").value=p.status;
+    $("title").value=p.title;$("transaction").value=p.transaction;$("propertyType").value=p.property_type;$("location").value=p.location;$("price").value=p.price_label;$("size").value=p.size_value??"";$("sizeUnit").value=p.size_unit||"m²";$("bedrooms").value=p.bedrooms??"";$("bathrooms").value=p.bathrooms??"";$("description").value=p.description||"";$("status").value=p.status;
     $("propertyForm").dataset.editId=p.id;
     $("propertyMessage").textContent="Editing: "+p.title;
     currentPhotoPropertyId=p.id;show("photoPanel");
@@ -230,7 +230,7 @@
   $("mfaForm").addEventListener("submit",async e=>{e.preventDefault();message("mfaMessage","Verifying…");try{await finishMfa($("mfaCode").value.trim());}catch(err){message("mfaMessage",formatError(err),true);}});
   $("propertyForm").addEventListener("submit",async e=>{
     e.preventDefault();const form=e.currentTarget;const editId=form.dataset.editId;
-    const payload={title:$("title").value.trim(),transaction:$("transaction").value,property_type:$("propertyType").value,location:$("location").value.trim(),price_label:$("price").value.trim(),size_value:$("size").value?Number($("size").value):null,size_unit:$("sizeUnit").value,description:$("description").value.trim(),status:$("status").value};
+    const payload={title:$("title").value.trim(),transaction:$("transaction").value,property_type:$("propertyType").value,location:$("location").value.trim(),price_label:$("price").value.trim(),size_value:$("size").value?Number($("size").value):null,size_unit:$("sizeUnit").value,bedrooms:$("bedrooms").value===""?null:Number($("bedrooms").value),bathrooms:$("bathrooms").value===""?null:Number($("bathrooms").value),description:$("description").value.trim(),status:$("status").value};
     message("propertyMessage","Saving property…");
     const result=editId
       ? await db.from("properties").update(payload).eq("id",editId).select("id").single()
