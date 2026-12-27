@@ -14,7 +14,7 @@ function escapeHTML(value){
   return String(value ?? "").replace(/[&<>"\']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","\'":"&#39;"}[char]));
 }
 function normalizeSearchText(value){
-  return String(value ?? "").toLocaleLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+  return String(value ?? "").toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
 }
 function isSafePropertyPhoto(path){
   if (typeof path !== "string" || path.includes("..")) return false;
