@@ -28,7 +28,12 @@
       pendingFactorId = data.id;
       $("mfaInstructions").textContent = "Set up an authenticator app for your owner account.";
       $("secretText").textContent = "Setup key: " + data.totp.secret + " (keep this private).";
-      await window.QRCode.toCanvas($("qr"), data.totp.uri, {width:210});
+      $("qr").replaceChildren();
+      if (window.QRCode && typeof window.QRCode === "function") {
+        new window.QRCode($("qr"), {text:data.totp.uri, width:210, height:210, correctLevel:window.QRCode.CorrectLevel.M});
+      } else {
+        $("qr").textContent = "QR code could not load. Use the setup key below in your authenticator app.";
+      }
       show("enrolArea");
     }
     return false;
