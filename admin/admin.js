@@ -211,6 +211,20 @@
       const waNumber=digits.startsWith("0")?"260"+digits.slice(1):digits;
       if(digits){const call=document.createElement("a");call.href="tel:"+digits;call.textContent="Call customer";call.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(call);
         const whatsapp=document.createElement("a");whatsapp.href="https://wa.me/"+waNumber+"?text="+encodeURIComponent("Hello "+e.customer_name+", thank you for contacting PRIME Estate & Cleaning Services. We are following up on your enquiry.");whatsapp.target="_blank";whatsapp.rel="noopener";whatsapp.textContent="WhatsApp customer";whatsapp.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(whatsapp);}
+      const copy=document.createElement("button");copy.type="button";copy.className="light";copy.textContent="Copy enquiry details";
+      copy.addEventListener("click",async()=>{
+        const text=["PRIME customer enquiry","Name: "+(e.customer_name||""),"Phone: "+(e.phone||""),"Email: "+(e.email||"Not provided"),"Source: "+(e.source==="whatsapp"?"WhatsApp":"Website"),"Property: "+(e.property_title||"Not linked"),"Status: "+(e.status||"new"),"Received: "+new Date(e.created_at).toLocaleString(),"Message: "+(e.message||"")].join("\\n");
+        try {
+          if(navigator.clipboard&&window.isSecureContext) await navigator.clipboard.writeText(text);
+          else {
+            const temp=document.createElement("textarea");temp.value=text;temp.style.position="fixed";temp.style.opacity="0";document.body.append(temp);temp.select();
+            const copied=document.execCommand("copy");temp.remove();if(!copied) throw new Error("Copy is not available in this browser.");
+          }
+          copy.textContent="Copied";
+          setTimeout(()=>{copy.textContent="Copy enquiry details";},1800);
+        } catch(error) { alert("Could not copy enquiry details. Please select and copy the message manually."); }
+      });
+      actions.append(copy);
       card.append(actions);
       const body=document.createElement("p");body.textContent=e.message||"";card.append(body);
       const select=document.createElement("select");select.setAttribute("aria-label","Update enquiry status for "+e.customer_name);
