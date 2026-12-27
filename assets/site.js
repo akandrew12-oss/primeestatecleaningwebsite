@@ -132,6 +132,23 @@ list?.addEventListener("click", event => {
           showPhotoViewer(viewer, next);
         }
       });
+      // Allow visitors to swipe horizontally through the enlarged property photos.
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      viewer.addEventListener("touchstart", e => {
+        if (!e.changedTouches.length) return;
+        swipeStartX = e.changedTouches[0].clientX;
+        swipeStartY = e.changedTouches[0].clientY;
+      }, {passive:true});
+      viewer.addEventListener("touchend", e => {
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        const dy = e.changedTouches[0].clientY - swipeStartY;
+        if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        const delta = dx < 0 ? 1 : -1;
+        const next = (Number(viewer.dataset.index) + delta + Number(viewer.dataset.total)) % Number(viewer.dataset.total);
+        showPhotoViewer(viewer, next);
+      }, {passive:true});
       document.addEventListener("keydown", e => {
         if (!viewer.classList.contains("open")) return;
         if (e.key === "Escape") viewer.classList.remove("open");
