@@ -189,6 +189,13 @@
       const h=document.createElement("h3");h.textContent=e.customer_name+" · "+e.phone;card.append(h);
       const source=document.createElement("p");source.className="small";source.textContent=(e.source==="whatsapp"?"WhatsApp":"Website")+" enquiry";card.append(source);
       const details=document.createElement("p");details.className="small";details.textContent=[e.email,e.status,new Date(e.created_at).toLocaleString()].filter(Boolean).join(" · ");card.append(details);
+      if(e.property_title){const linked=document.createElement("p");linked.className="small";linked.textContent="Property: "+e.property_title;card.append(linked);}
+      const actions=document.createElement("div");actions.className="actions";
+      const digits=String(e.phone||"").replace(/\\D/g,"");
+      const waNumber=digits.startsWith("0")?"260"+digits.slice(1):digits;
+      if(digits){const call=document.createElement("a");call.href="tel:"+digits;call.textContent="Call customer";call.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(call);
+        const whatsapp=document.createElement("a");whatsapp.href="https://wa.me/"+waNumber+"?text="+encodeURIComponent("Hello "+e.customer_name+", thank you for contacting PRIME Estate & Cleaning Services. We are following up on your enquiry.");whatsapp.target="_blank";whatsapp.rel="noopener";whatsapp.textContent="WhatsApp customer";whatsapp.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(whatsapp);}
+      card.append(actions);
       const body=document.createElement("p");body.textContent=e.message||"";card.append(body);
       const select=document.createElement("select");select.setAttribute("aria-label","Update enquiry status for "+e.customer_name);
       ["new","contacted","viewing","closed"].forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;o.selected=s===e.status;select.append(o);});
@@ -203,9 +210,12 @@
   }
 
   async function loadEnquiries() {
-    const {data,error}=await db.from("enquiries").select("id,customer_name,phone,email,message,status,source,created_at").order("created_at",{ascending:false}).limit(100);
+    const {data,error}=await db.from("enquiries").select("id,customer_name,phone,email,message,status,source,created_at,property_id").order("created_at",{ascending:false}).limit(100);
     if(error) throw error;
-    enquiryRecords=data||[];
+    const {data:propertyData,error:propertyError}=await db.from("properties").select("id,title");
+    if(propertyError) throw propertyError;
+    const propertyTitles=new Map((propertyData||[]).map(p=>[p.id,p.title]));
+    enquiryRecords=(data||[]).map(e=>({...e,property_title:e.property_id?propertyTitles.get(e.property_id)||"Linked property":null}));
     $("enquiryCount").textContent=enquiryRecords.length;
     renderEnquiries();
   }
