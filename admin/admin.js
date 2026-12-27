@@ -147,6 +147,30 @@
       card.append(title,count);host.append(card);
     });
     notes.textContent="Enquiry pipeline (latest "+enquiryRecords.length+" records loaded): "+newCount+" new · "+contacted+" contacted · "+arranged+" viewings arranged · "+closed+" closed. Viewing outcomes are based on "+viewingRecords.length+" recorded client viewings. A closed enquiry is not automatically counted as a completed sale or rental.";
+    const priority=$("enquiryPriorityList");
+    if(priority){
+      priority.replaceChildren();
+      const waiting=enquiryRecords.filter(e=>(e.status||"new")==="new").sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+      if(!waiting.length){
+        const empty=document.createElement("p");empty.className="small";empty.textContent="No new enquiries are currently waiting for a response.";priority.append(empty);
+      } else {
+        waiting.slice(0,5).forEach(e=>{
+          const card=document.createElement("div");card.className="item";
+          const age=Math.max(0,Math.floor((Date.now()-new Date(e.created_at).getTime())/86400000));
+          const title=document.createElement("strong");title.textContent=e.customer_name+" · "+e.phone;
+          const detail=document.createElement("p");detail.className="small";
+          detail.textContent=(e.property_title||"General enquiry")+" · Received "+new Date(e.created_at).toLocaleString()+" · "+(age===0?"Received today":age+" day(s) waiting");
+          const action=document.createElement("button");action.type="button";action.className="light";action.textContent="Mark contacted";
+          action.addEventListener("click",async()=>{
+            action.disabled=true;action.textContent="Updating…";
+            const {error}=await db.from("enquiries").update({status:"contacted"}).eq("id",e.id);
+            if(error){action.disabled=false;action.textContent="Mark contacted";alert(formatError(error));return;}
+            await loadEnquiries();
+          });
+          card.append(title,detail,action);priority.append(card);
+        });
+      }
+    }
   }
 
   function renderProperties() {
@@ -472,6 +496,14 @@
     renderDailyActivity();
     renderBusinessOverview();
   }
+
+  $("openPriorityEnquiries").addEventListener("click",()=>{
+    activateTab("enquiries");
+    $("enquiryStatusFilter").value="new";
+    $("enquirySearch").value="";
+    renderEnquiries();
+    $("enquiriesView").scrollIntoView({behavior:"smooth",block:"start"});
+  });
 
   $("refreshBusinessOverview").addEventListener("click",async()=>{
     const button=$("refreshBusinessOverview");button.disabled=true;button.textContent="Refreshing…";
