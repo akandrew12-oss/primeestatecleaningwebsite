@@ -108,6 +108,7 @@
     $("propertyCount").textContent=propertyRecords.length;
     renderProperties();
     populateViewingPropertyOptions();
+    renderViewingReport();
   }
 
   function editProperty(p) {
@@ -315,6 +316,43 @@
     });
   }
 
+  function renderViewingReport() {
+    const today=new Date().toISOString().slice(0,10);
+    const total=viewingRecords.length;
+    const interested=viewingRecords.filter(v=>v.interest_level==="interested").length;
+    const offers=viewingRecords.filter(v=>["offer_made","negotiating"].includes(v.outcome)).length;
+    const successful=viewingRecords.filter(v=>v.outcome==="successful").length;
+    const followUps=viewingRecords.filter(v=>v.follow_up_date&&v.follow_up_date<=today&&!["successful","lost"].includes(v.outcome)).length;
+    const totals=$("viewingReportTotals");
+    if(!totals||!$("viewingReportList")) return;
+    totals.replaceChildren();
+    [["Total viewings",total],["Interested clients",interested],["Offers / negotiations",offers],["Successful deals",successful],["Follow-ups due",followUps]].forEach(([label,value])=>{
+      const box=document.createElement("div");box.className="item";
+      const name=document.createElement("div");name.className="small";name.textContent=label;
+      const count=document.createElement("div");count.className="stat";count.textContent=value;
+      box.append(name,count);totals.append(box);
+    });
+    const host=$("viewingReportList");host.replaceChildren();
+    if(!propertyRecords.length){host.textContent="Add a property to start tracking its viewing performance.";return;}
+    propertyRecords.forEach(p=>{
+      const rows=viewingRecords.filter(v=>v.property_id===p.id);
+      const count=rows.length;
+      const interestedCount=rows.filter(v=>v.interest_level==="interested").length;
+      const offerCount=rows.filter(v=>["offer_made","negotiating"].includes(v.outcome)).length;
+      const successCount=rows.filter(v=>v.outcome==="successful").length;
+      const dueCount=rows.filter(v=>v.follow_up_date&&v.follow_up_date<=today&&!["successful","lost"].includes(v.outcome)).length;
+      const card=document.createElement("article");card.className="item";
+      const heading=document.createElement("h3");heading.textContent=p.title;card.append(heading);
+      const location=document.createElement("p");location.className="small";location.textContent=[p.location,p.transaction==="rent"?"For rent":"For sale"].filter(Boolean).join(" · ");card.append(location);
+      const metrics=document.createElement("p");metrics.className="small";
+      metrics.textContent="Viewings: "+count+" · Interested: "+interestedCount+" · Offers / negotiations: "+offerCount+" · Successful: "+successCount+" · Follow-ups due: "+dueCount;
+      card.append(metrics);
+      const button=document.createElement("button");button.type="button";button.className="light";button.textContent="View client records";
+      button.addEventListener("click",()=>{$("viewingPropertyFilter").value=p.id;$("viewingInterestFilter").value="all";renderViewings();$("viewingsList").scrollIntoView({behavior:"smooth",block:"start"});});
+      card.append(button);host.append(card);
+    });
+  }
+
   async function loadViewings() {
     const {data,error}=await db.from("property_viewings").select("id,property_id,client_name,phone,viewing_at,attendees_count,interest_level,feedback,follow_up_date,outcome,notes,created_at").order("viewing_at",{ascending:false});
     if(error) throw error;
@@ -323,6 +361,7 @@
     populateViewingPropertyOptions();
     renderViewings();
     renderProperties();
+    renderViewingReport();
   }
 
   $("viewingForm").addEventListener("submit",async e=>{
