@@ -192,7 +192,8 @@
 
   $("whatsappEnquiryForm").addEventListener("submit",async e=>{
     e.preventDefault();
-    const submit=e.currentTarget.querySelector('button[type="submit"]');
+    const form=e.currentTarget;
+    const submit=form.querySelector('button[type="submit"]');
     submit.disabled=true;
     message("whatsappEnquiryMessage","Saving WhatsApp enquiry…");
     const payload={
@@ -205,7 +206,7 @@
     try {
       const {error}=await db.from("enquiries").insert(payload);
       if(error) throw error;
-      e.currentTarget.reset();
+      form.reset();
       message("whatsappEnquiryMessage","WhatsApp enquiry saved successfully.");
       await loadEnquiries();
     } catch(error) {
