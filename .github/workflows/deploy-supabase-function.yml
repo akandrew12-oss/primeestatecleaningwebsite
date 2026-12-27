@@ -26,4 +26,4 @@ jobs:
             echo "Missing GitHub Actions secret: SUPABASE_ACCESS_TOKEN"
             exit 1
           fi
-          supabase functions deploy manage-property-photos --project-ref dtsptsaqetbzpscjhzki
+          supabase functions deploy manage-property-photos --remote=dtsptsaqetbzpscjhzki --yes
