@@ -55,7 +55,9 @@ Deno.serve(async (req) => {
     if (userError || !userData.user) return json(req, { error: "Your sign-in has expired. Please sign in again." }, 401);
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: staff, error: staffError } = await admin
+    // Check staff membership with the caller's authenticated client.
+    // This uses the same own-membership RLS policy as the working dashboard.
+    const { data: staff, error: staffError } = await userClient
       .from("prime_staff").select("role,active").eq("user_id", userData.user.id).maybeSingle();
     if (staffError || !staff?.active || !["owner", "editor"].includes(staff.role)) {
       return json(req, { error: "You are not authorised to manage property photos." }, 403);
