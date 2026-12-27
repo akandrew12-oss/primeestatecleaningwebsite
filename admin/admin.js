@@ -190,6 +190,31 @@
     });
   }
 
+  $("whatsappEnquiryForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const submit=e.currentTarget.querySelector('button[type="submit"]');
+    submit.disabled=true;
+    message("whatsappEnquiryMessage","Saving WhatsApp enquiry…");
+    const payload={
+      customer_name:$("waCustomerName").value.trim(),
+      phone:$("waPhone").value.trim(),
+      message:$("waMessage").value.trim(),
+      source:"whatsapp",
+      status:"new"
+    };
+    try {
+      const {error}=await db.from("enquiries").insert(payload);
+      if(error) throw error;
+      e.currentTarget.reset();
+      message("whatsappEnquiryMessage","WhatsApp enquiry saved successfully.");
+      await loadEnquiries();
+    } catch(error) {
+      message("whatsappEnquiryMessage",formatError(error),true);
+    } finally {
+      submit.disabled=false;
+    }
+  });
+
   function activateTab(tab) {
     ["properties","enquiries","add"].forEach(t=>{ $(t+"View").classList.toggle("hidden",t!==tab); });
     document.querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("active",b.dataset.tab===tab);b.classList.toggle("light",b.dataset.tab!==tab);});
