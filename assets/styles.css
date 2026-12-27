@@ -47,3 +47,7 @@
 
 /* Cleaning quotation details in the public enquiry form */
 .cleaning-details{padding:17px;background:#f5f7f4;border:1px solid #dce4df}.cleaning-details[hidden]{display:none}.cleaning-details-title{margin:0 0 12px;color:var(--navy);font:700 14px 'Manrope',sans-serif}.cleaning-fields{gap:13px}.cleaning-details-help{font-size:10px;color:var(--muted);margin:12px 0 0;line-height:1.6}
+
+
+/* Photography for each PRIME service card */
+.services-grid{align-items:stretch}.service-card{overflow:hidden;display:flex;flex-direction:column}.service-photo{display:block;width:calc(100% + 56px);height:190px;max-width:none;margin:-28px -28px 22px;object-fit:cover;background:#e8eee9}.service-card .service-index{margin-bottom:8px}.service-card .service-symbol{display:none}.service-card h3{margin-top:8px}.service-card p{flex:1}.service-card>a{margin-top:18px}@media(max-width:700px){.service-photo{height:175px}}
