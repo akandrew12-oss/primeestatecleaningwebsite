@@ -53,7 +53,16 @@
     <div class="panel">
       <div class="tabs"><button class="active" data-tab="properties">Properties</button><button class="light" data-tab="enquiries">Enquiries</button><button class="light" data-tab="add">Add property</button></div>
       <div id="propertiesView"><div class="row"><h2>Property listings</h2><button id="refreshProperties" class="light">Refresh</button></div><div id="propertiesList"></div></div>
-      <div id="enquiriesView" class="hidden"><div class="row"><h2>Customer enquiries</h2><button id="refreshEnquiries" class="light">Refresh</button></div><div id="enquiriesList"></div></div>
+      <div id="enquiriesView" class="hidden"><div class="row"><h2>Customer enquiries</h2><button id="refreshEnquiries" class="light">Refresh</button></div>
+        <section class="item"><h2>Record a WhatsApp enquiry</h2><p class="small">Use this form to save a message received in your WhatsApp Business app into the PRIME dashboard. This is a manual record; it does not import messages automatically.</p>
+          <form id="whatsappEnquiryForm">
+            <label for="waCustomerName">Customer name</label><input id="waCustomerName" required maxlength="140" placeholder="Customer name">
+            <label for="waPhone">Customer phone number</label><input id="waPhone" required maxlength="40" type="tel" placeholder="e.g. 097XXXXXXXX">
+            <label for="waMessage">WhatsApp message</label><textarea id="waMessage" required maxlength="5000" placeholder="Paste the customer's message here"></textarea>
+            <button type="submit">Save WhatsApp enquiry</button>
+          </form><div id="whatsappEnquiryMessage" aria-live="polite"></div>
+        </section>
+        <div id="enquiriesList"></div></div>
       <div id="addView" class="hidden"><h2>Add a property</h2>
         <form id="propertyForm">
           <label for="title">Property title</label><input id="title" required maxlength="140">
