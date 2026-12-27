@@ -577,8 +577,15 @@
       box.append(name,val);totals.append(box);
     });
     if(!dealRecords.length){host.textContent="No completed deals recorded yet. Only save a deal after the sale or rental agreement is completed.";return;}
+    const query=($("dealSearch")?.value||"").trim().toLowerCase();
+    const kind=$("dealFilter")?.value||"all";
     const propertyNames=new Map(propertyRecords.map(p=>[p.id,p.title]));
-    dealRecords.forEach(d=>{
+    const filtered=dealRecords.filter(d=>{
+      const searchable=[d.customer_name,d.phone,d.notes,propertyNames.get(d.property_id)||""].join(" ").toLowerCase();
+      return (!query||searchable.includes(query))&&(kind==="all"||d.transaction_type===kind);
+    });
+    if(!filtered.length){host.textContent="No completed deals match these filters.";return;}
+    filtered.forEach(d=>{
       const card=document.createElement("article");card.className="item";
       const title=document.createElement("h3");title.textContent=d.customer_name+" · "+(d.transaction_type==="sale"?"Completed sale":"Completed rental");
       const detail=document.createElement("p");detail.className="small";
@@ -782,6 +789,8 @@
   $("refreshEnquiries").addEventListener("click",()=>loadEnquiries().catch(e=>alert(formatError(e))));
   $("refreshViewings").addEventListener("click",()=>loadViewings().catch(e=>alert(formatError(e))));
   $("refreshDeals").addEventListener("click",()=>loadDeals().catch(e=>message("dealMessage",formatError(e),true)));
+  $("dealSearch").addEventListener("input",renderDeals);
+  $("dealFilter").addEventListener("change",renderDeals);
   $("refreshActivity").addEventListener("click",async()=>{try{await Promise.all([loadEnquiries(),loadViewings()]);}catch(e){alert(formatError(e));}});
   $("cancelViewingEdit").addEventListener("click",()=>{
     const form=$("viewingForm");form.reset();delete form.dataset.editId;
