@@ -34,13 +34,80 @@ function renderProperties(){
     const message = encodeURIComponent("Hello PRIME, I am enquiring about " + p.title + " at " + p.location + ". Please share further details and viewing arrangements.");
     const listingStatus = p.transaction === "sale" ? "FOR SALE" : p.transaction === "rent" ? "TO RENT" : p.type.toUpperCase();
     const sizeLabel = p.size || "Contact for details";
+    const photos = Array.isArray(p.photos) ? p.photos.filter(Boolean).slice(0, 10) : [];
+    const gallery = photos.length
+      ? '<div class="property-gallery" data-gallery="' + p.id + '">' +
+          '<button class="gallery-main" type="button" data-gallery-open="0" aria-label="Open property photo"><img src="' + photos[0] + '" alt="' + p.title + ' — photo 1" loading="lazy"><span class="gallery-count">1 / ' + photos.length + '</span></button>' +
+          (photos.length > 1 ? '<div class="gallery-thumbs">' + photos.map((src,i) => '<button type="button" class="gallery-thumb ' + (i===0?'active':'') + '" data-gallery-thumb="' + i + '" aria-label="Show photo ' + (i+1) + '"><img src="' + src + '" alt="" loading="lazy"></button>').join('') + '</div>' : '') +
+        '</div>'
+      : '<div class="property-visual"><div class="property-visual-inner"><strong>PRIME PROPERTY</strong><span>Property photographs will appear here</span></div></div>';
     return '<article class="property-result">' +
-      '<div class="property-visual"><div class="property-visual-inner"><strong>PRIME PROPERTY</strong><span>Actual property photographs available on request</span></div></div>' +
+      gallery +
       '<div class="property-result-content"><div class="property-result-top"><span class="property-tag">' + listingStatus + '</span><span class="property-status">' + (p.status || "Enquire for availability") + '</span></div>' +
       '<h3>' + p.title + '</h3><p class="property-location">⌖ ' + p.location + '</p><p class="property-price">' + p.price + '</p>' +
       '<div class="property-facts"><div class="property-fact"><strong>' + sizeLabel + '</strong>Land / property size</div><div class="property-fact"><strong>' + p.type + '</strong>Property type</div></div>' +
       '<p class="property-description">' + p.description + '</p><div class="property-result-bottom"><small>Contact PRIME for full details and viewing arrangements.</small><a href="https://wa.me/260976925565?text=' + message + '" target="_blank" rel="noopener">WhatsApp enquiry →</a></div></div></article>';
   }).join("");
+}
+list?.addEventListener("click", event => {
+  const thumb = event.target.closest("[data-gallery-thumb]");
+  if (thumb) {
+    const gallery = thumb.closest("[data-gallery]");
+    const property = properties.find(p => p.id === gallery?.dataset.gallery);
+    const photos = (property?.photos || []).filter(Boolean).slice(0,10);
+    const index = Number(thumb.dataset.galleryThumb);
+    if (!photos[index]) return;
+    gallery.querySelector(".gallery-main img").src = photos[index];
+    gallery.querySelector(".gallery-main img").alt = property.title + " — photo " + (index+1);
+    gallery.querySelector(".gallery-count").textContent = (index+1) + " / " + photos.length;
+    gallery.querySelector(".gallery-main").dataset.galleryOpen = String(index);
+    gallery.querySelectorAll(".gallery-thumb").forEach((button,i) => button.classList.toggle("active", i === index));
+    return;
+  }
+  const opener = event.target.closest("[data-gallery-open]");
+  if (opener) {
+    const gallery = opener.closest("[data-gallery]");
+    const property = properties.find(p => p.id === gallery?.dataset.gallery);
+    const photos = (property?.photos || []).filter(Boolean).slice(0,10);
+    const index = Number(opener.dataset.galleryOpen);
+    if (!photos.length) return;
+    let viewer = document.querySelector("#prime-photo-viewer");
+    if (!viewer) {
+      viewer = document.createElement("div");
+      viewer.id = "prime-photo-viewer";
+      viewer.className = "photo-viewer";
+      viewer.innerHTML = '<button class="photo-viewer-close" type="button" aria-label="Close photo">×</button><button class="photo-viewer-prev" type="button" aria-label="Previous photo">‹</button><img alt=""><button class="photo-viewer-next" type="button" aria-label="Next photo">›</button><span class="photo-viewer-count"></span>';
+      document.body.appendChild(viewer);
+      viewer.addEventListener("click", e => {
+        if (e.target === viewer || e.target.closest(".photo-viewer-close")) viewer.classList.remove("open");
+        if (e.target.closest(".photo-viewer-prev") || e.target.closest(".photo-viewer-next")) {
+          const delta = e.target.closest(".photo-viewer-prev") ? -1 : 1;
+          const next = (Number(viewer.dataset.index) + delta + Number(viewer.dataset.total)) % Number(viewer.dataset.total);
+          showPhotoViewer(viewer, next);
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (!viewer.classList.contains("open")) return;
+        if (e.key === "Escape") viewer.classList.remove("open");
+        if (e.key === "ArrowLeft") viewer.querySelector(".photo-viewer-prev").click();
+        if (e.key === "ArrowRight") viewer.querySelector(".photo-viewer-next").click();
+      });
+    }
+    viewer.dataset.photos = JSON.stringify(photos);
+    viewer.dataset.title = property.title;
+    viewer.dataset.total = String(photos.length);
+    showPhotoViewer(viewer,index);
+  }
+});
+function showPhotoViewer(viewer,index) {
+  const photos = JSON.parse(viewer.dataset.photos || "[]");
+  if (!photos.length) return;
+  const safeIndex = (index + photos.length) % photos.length;
+  viewer.dataset.index = String(safeIndex);
+  viewer.querySelector("img").src = photos[safeIndex];
+  viewer.querySelector("img").alt = viewer.dataset.title + " — photo " + (safeIndex+1);
+  viewer.querySelector(".photo-viewer-count").textContent = (safeIndex+1) + " / " + photos.length;
+  viewer.classList.add("open");
 }
 function setTransaction(value){
   selectedTransaction = value;
