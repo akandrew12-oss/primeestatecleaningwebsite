@@ -314,7 +314,11 @@
       const card=document.createElement("article");card.className="item";
       const h=document.createElement("h3");h.textContent=e.customer_name+" · "+e.phone;card.append(h);
       const source=document.createElement("p");source.className="small";source.textContent=(e.source==="whatsapp"?"WhatsApp":"Website")+" enquiry";card.append(source);
-      const details=document.createElement("p");details.className="small";details.textContent=[e.email,e.status,new Date(e.created_at).toLocaleString()].filter(Boolean).join(" · ");card.append(details);
+      const statusNames={new:"New enquiry",contacted:"Contacted",viewing:"Viewing arranged",closed:"Closed"};
+      const status=document.createElement("span");status.textContent=statusNames[e.status]||"New enquiry";
+      status.style.cssText="display:inline-block;margin:4px 0 8px;padding:5px 10px;border-radius:999px;background:"+(e.status==="closed"?"#edf1f3":e.status==="viewing"?"#eaf1fb":e.status==="contacted"?"#fff5df":"#eaf6ee")+";color:"+(e.status==="closed"?"#52616b":e.status==="viewing"?"#28558a":e.status==="contacted"?"#805b16":"#17613e")+";font-size:12px;font-weight:700";
+      status.setAttribute("aria-label","Enquiry status: "+status.textContent);card.append(status);
+      const details=document.createElement("p");details.className="small";details.textContent=[e.email,new Date(e.created_at).toLocaleString()].filter(Boolean).join(" · ");card.append(details);
       if(e.property_title){const linked=document.createElement("p");linked.className="small";linked.textContent="Property: "+e.property_title;card.append(linked);}
       const actions=document.createElement("div");actions.className="actions";
       const digits=String(e.phone||"").replace(/\D/g,"");
