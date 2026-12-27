@@ -79,7 +79,7 @@ function renderProperties(){
   list.innerHTML = matches.map(p => {
     const message = encodeURIComponent("Hello PRIME, I am enquiring about " + p.title + " at " + p.location + ". Please share further details and viewing arrangements.");
     const listingStatus = p.transaction === "sale" ? "FOR SALE" : p.transaction === "rent" ? "TO RENT" : p.type.toUpperCase();
-    const sizeLabel = p.size || "Contact for details";
+    const sizeFact = p.size ? '<div class="property-fact"><strong>' + escapeHTML(p.size) + '</strong>Property size</div>' : '';
     const photos = Array.isArray(p.photos) ? p.photos.filter(isSafePropertyPhoto).slice(0, 10) : [];
     const gallery = photos.length
       ? '<div class="property-gallery" data-gallery="' + escapeHTML(p.id) + '">' +
@@ -91,7 +91,7 @@ function renderProperties(){
       gallery +
       '<div class="property-result-content"><div class="property-result-top"><span class="property-tag">' + escapeHTML(listingStatus) + '</span><span class="property-status">' + escapeHTML(p.status || "Enquire for availability") + '</span></div>' +
       '<h3>' + escapeHTML(p.title) + '</h3><p class="property-location">⌖ ' + escapeHTML(p.location) + '</p><p class="property-price">' + escapeHTML(p.price) + '</p>' +
-      '<div class="property-facts"><div class="property-fact"><strong>' + escapeHTML(sizeLabel) + '</strong>Land / property size</div><div class="property-fact"><strong>' + escapeHTML(p.type) + '</strong>Property type</div>' + (p.bedrooms != null ? '<div class="property-fact"><strong>' + escapeHTML(p.bedrooms) + '</strong>Bedrooms</div>' : '') + (p.bathrooms != null ? '<div class="property-fact"><strong>' + escapeHTML(p.bathrooms) + '</strong>Bathrooms</div>' : '') + '</div>' +
+      '<div class="property-facts">' + sizeFact + '<div class="property-fact"><strong>' + escapeHTML(p.type) + '</strong>Property type</div>' + (p.bedrooms != null ? '<div class="property-fact"><strong>' + escapeHTML(p.bedrooms) + '</strong>Bedrooms</div>' : '') + (p.bathrooms != null ? '<div class="property-fact"><strong>' + escapeHTML(p.bathrooms) + '</strong>Bathrooms</div>' : '') + '</div>' +
       '<p class="property-description">' + escapeHTML(p.description) + '</p><div class="property-result-bottom"><small>Contact PRIME for full details and viewing arrangements.</small><a href="https://wa.me/260976925565?text=' + message + '" target="_blank" rel="noopener">WhatsApp enquiry →</a></div></div></article>';
   }).join("");
 }
