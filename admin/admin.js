@@ -5,7 +5,7 @@
   const PHOTO_BUCKET = "prime-property-photos";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const $ = (id) => document.getElementById(id);
-  let pendingFactorId = null, enrolment = false, currentUser = null, currentPhotoPropertyId = null, enquiryRecords = [];
+  let pendingFactorId = null, enrolment = false, currentUser = null, currentPhotoPropertyId = null, enquiryRecords = [], propertyRecords = [];
   const show = (id) => $(id).classList.remove("hidden");
   const hide = (id) => $(id).classList.add("hidden");
   const message = (id, text, bad=false) => { const el=$(id); el.textContent=text; el.className=text ? "notice"+(bad?" error":"") : ""; };
@@ -73,16 +73,21 @@
     await Promise.all([loadProperties(),loadEnquiries()]);
   }
 
-  async function loadProperties() {
-    const {data,error}=await db.from("properties").select("id,title,transaction,property_type,location,price_label,size_value,size_unit,bedrooms,bathrooms,description,status,created_at").order("created_at",{ascending:false});
-    if(error) throw error;
-    $("propertyCount").textContent=data.length;
+  function renderProperties() {
+    const query=$("propertySearch").value.trim().toLowerCase();
+    const statusFilter=$("propertyStatusFilter").value;
+    const transactionFilter=$("propertyTransactionFilter").value;
+    const filtered=propertyRecords.filter(p=>{
+      const searchable=[p.title,p.location,p.description,p.property_type,p.price_label].filter(Boolean).join(" ").toLowerCase();
+      return (!query||searchable.includes(query))&&(statusFilter==="all"||p.status===statusFilter)&&(transactionFilter==="all"||p.transaction===transactionFilter);
+    });
+    $("propertyFilterSummary").textContent="Showing "+filtered.length+" of "+propertyRecords.length+" property records.";
     const host=$("propertiesList");host.replaceChildren();
-    if(!data.length){host.textContent="No property records yet. Add your first listing.";return;}
-    data.forEach(p=>{
+    if(!filtered.length){host.textContent=propertyRecords.length?"No properties match these filters.":"No property records yet. Add your first listing.";return;}
+    filtered.forEach(p=>{
       const card=document.createElement("article");card.className="item";
       const h=document.createElement("h3");h.textContent=p.title;card.append(h);
-      const detail=document.createElement("p");detail.className="small";detail.textContent=[p.location,p.transaction==="sale"?"For sale":"For rent",p.property_type,p.bedrooms!=null?p.bedrooms+" bedrooms":null,p.bathrooms!=null?p.bathrooms+" bathrooms":null,p.price_label,p.status].filter(Boolean).join(" · ");card.append(detail);
+      const detail=document.createElement("p");detail.className="small";detail.textContent=[p.location,p.transaction==="sale"?"For sale":"For rent",p.property_type,p.bedrooms!=null?p.bedrooms+" bedrooms":null,p.bathrooms!=null?p.bathrooms+" bathrooms":null,p.price_label,p.status==="published"?"Published":"Draft"].filter(Boolean).join(" · ");card.append(detail);
       const desc=document.createElement("p");desc.textContent=p.description||"";card.append(desc);
       const actions=document.createElement("div");actions.className="actions";
       const toggle=document.createElement("button");toggle.className="light";toggle.textContent=p.status==="published"?"Unpublish":"Publish";
@@ -90,6 +95,14 @@
       const edit=document.createElement("button");edit.className="secondary";edit.textContent="Edit";edit.addEventListener("click",()=>editProperty(p));
       actions.append(toggle,edit);card.append(actions);host.append(card);
     });
+  }
+
+  async function loadProperties() {
+    const {data,error}=await db.from("properties").select("id,title,transaction,property_type,location,price_label,size_value,size_unit,bedrooms,bathrooms,description,status,created_at").order("created_at",{ascending:false});
+    if(error) throw error;
+    propertyRecords=data||[];
+    $("propertyCount").textContent=propertyRecords.length;
+    renderProperties();
   }
 
   function editProperty(p) {
@@ -277,6 +290,8 @@
   $("refreshProperties").addEventListener("click",()=>loadProperties().catch(e=>alert(formatError(e))));
   $("refreshEnquiries").addEventListener("click",()=>loadEnquiries().catch(e=>alert(formatError(e))));
   ["enquirySearch","enquiryStatusFilter","enquirySourceFilter"].forEach(id=>$(id).addEventListener(id==="enquirySearch"?"input":"change",renderEnquiries));
+  $("propertySearch").addEventListener("input",renderProperties);
+  ["propertyStatusFilter","propertyTransactionFilter"].forEach(id=>$(id).addEventListener("change",renderProperties));
   $("signOut").addEventListener("click",async()=>{await db.auth.signOut();currentUser=null;currentPhotoPropertyId=null;hide("appPanel");hide("mfaPanel");show("loginPanel");});
   db.auth.getSession().then(async({data,error})=>{if(error||!data.session)return;try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(e){message("loginMessage",formatError(e),true);}});
 })();
