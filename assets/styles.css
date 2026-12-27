@@ -43,3 +43,7 @@
 .enquiry-privacy{font-size:10px;color:var(--muted);margin:10px 0 0}.enquiry-feedback{font-size:12px;margin-top:12px;color:var(--green)}.enquiry-feedback.error{color:#a32d2d}
 .enquiry-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 @media(max-width:760px){.enquiry-section{padding:65px 5%}.enquiry-shell{grid-template-columns:1fr;gap:25px}.enquiry-form{padding:19px}.enquiry-form-grid{grid-template-columns:1fr;gap:13px}.enquiry-wide{grid-column:auto}.enquiry-intro h2{font-size:31px}}
+
+
+/* Cleaning quotation details in the public enquiry form */
+.cleaning-details{padding:17px;background:#f5f7f4;border:1px solid #dce4df}.cleaning-details[hidden]{display:none}.cleaning-details-title{margin:0 0 12px;color:var(--navy);font:700 14px 'Manrope',sans-serif}.cleaning-fields{gap:13px}.cleaning-details-help{font-size:10px;color:var(--muted);margin:12px 0 0;line-height:1.6}
