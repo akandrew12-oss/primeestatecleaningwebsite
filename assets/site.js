@@ -207,6 +207,20 @@ const enquiryForm = document.querySelector("#prime-enquiry-form");
 const enquiryProperty = document.querySelector("#enquiry-property");
 const enquiryFeedback = document.querySelector("#enquiry-feedback");
 const enquiryStartedAt = Date.now();
+const enquiryTypeSelect = enquiryForm?.querySelector('[name="enquiry_type"]');
+const cleaningDetails = document.querySelector("#cleaning-details");
+function updateCleaningFields() {
+  if (!enquiryTypeSelect || !cleaningDetails) return;
+  const isCleaning = /cleaning/i.test(enquiryTypeSelect.value);
+  cleaningDetails.hidden = !isCleaning;
+  cleaningDetails.querySelectorAll("input,select").forEach(field => {
+    field.disabled = !isCleaning;
+    field.required = isCleaning && ["cleaning_property_type","cleaning_location"].includes(field.name);
+  });
+}
+enquiryTypeSelect?.addEventListener("change", updateCleaningFields);
+updateCleaningFields();
+
 
 function refreshEnquiryPropertyOptions() {
   if (!enquiryProperty) return;
@@ -237,7 +251,14 @@ enquiryForm?.addEventListener("submit", async event => {
     enquiryFeedback.className = "enquiry-feedback error";
     return;
   }
-  const payload = {customer_name:name,phone,email:email||null,property_id:propertyId||null,message:"Enquiry type: "+type+"\n\n"+details};
+  const cleaningSummary = /cleaning/i.test(type) ? [
+    ["Property type",form.get("cleaning_property_type")],
+    ["Approximate size / rooms",form.get("cleaning_size")],
+    ["Cleaning location",form.get("cleaning_location")],
+    ["Preferred date",form.get("cleaning_date")],
+    ["Frequency",form.get("cleaning_frequency")]
+  ].filter(([,value]) => String(value || "").trim()).map(([label,value]) => label+": "+String(value).trim()).join("\\n") : "";
+  const payload = {customer_name:name,phone,email:email||null,property_id:propertyId||null,message:"Enquiry type: "+type+(cleaningSummary?"\\n"+cleaningSummary:"")+"\\n\\n"+details};
   const submit = document.querySelector("#enquiry-submit");
   submit.disabled = true;
   enquiryFeedback.textContent = "Sending your enquiry securely…";
