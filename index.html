@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="PRIME Estate & Cleaning Services — property opportunities and cleaning services in Lusaka, Zambia.">
+  <meta name="description" content="Explore property opportunities and cleaning services with PRIME Estate & Cleaning Services in Lusaka, Zambia.">
   <meta name="theme-color" content="#102b3f">
   <title>PRIME Estate & Cleaning Services | Your Property. Our Priority.</title>
   <link rel="stylesheet" href="assets/styles.css">
@@ -13,60 +13,79 @@
     <a class="brand" href="#home" aria-label="PRIME home"><img class="brand-logo" src="assets/file_00000000511081f48ac99ad6d3014359.png" alt="PRIME Estate & Cleaning Services official logo"></a>
     <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button>
     <nav class="nav" aria-label="Main navigation">
-      <a href="#properties">Properties</a><a href="#cleaning">Cleaning</a><a href="#about">About</a><a class="nav-cta" href="#contact">Contact</a>
+      <a href="#properties">Properties</a><a href="#areas">Land &amp; Plots</a><a href="#services">Services</a><a href="#about">About</a><a class="nav-cta" href="https://wa.me/260976925565" target="_blank" rel="noopener">WhatsApp us</a>
     </nav>
   </header>
   <main>
-    <section class="hero" id="home">
+    <section class="hero hero-bento" id="home">
       <div class="hero-content">
-        <p class="eyebrow">PRIME ESTATE & CLEANING SERVICES</p>
-        <h1>Your Property.<br><em>Our Priority.</em></h1>
-        <p>Property solutions and cleaning services in Lusaka.</p>
-        <div class="hero-actions"><a class="button button-green" href="#properties">Explore property</a><a class="button button-outline" href="#cleaning">Cleaning services</a></div>
+        <p class="eyebrow">PRIME ESTATE &amp; CLEANING SERVICES</p>
+        <h1>Find your place.<br><em>Feel at home.</em></h1>
+        <p>Property opportunities and professional cleaning support in Lusaka.</p>
       </div>
+      <form class="hero-search" id="hero-search">
+        <label><span>I'm looking to</span><select id="search-transaction"><option value="all">Buy / Rent / Plot</option><option value="sale">Buy</option><option value="rent">Rent</option><option value="plot">Land &amp; plots</option></select></label>
+        <label><span>Area or location</span><input id="search-area" type="search" placeholder="e.g. Lusaka, Kabulonga"></label>
+        <label><span>Property type</span><select id="search-type"><option value="all">Any property type</option><option value="commercial">Commercial</option><option value="residential">Residential</option><option value="land">Land / plot</option></select></label>
+        <button class="button button-green" type="submit">Search properties</button>
+      </form>
+    </section>
+
+    <section class="quick-links" aria-label="Popular property and service categories">
+      <a class="quick-card" href="#properties" data-quick-filter="rent"><span class="quick-icon">⌂</span><span><strong>Houses for rent</strong><small>Explore rental availability</small></span><b>→</b></a>
+      <a class="quick-card" href="#properties" data-quick-filter="sale"><span class="quick-icon">⌂</span><span><strong>Homes for sale</strong><small>Browse properties for sale</small></span><b>→</b></a>
+      <a class="quick-card" href="#areas"><span class="quick-icon">▧</span><span><strong>Land &amp; plots</strong><small>Enquire about land</small></span><b>→</b></a>
+      <a class="quick-card" href="#services"><span class="quick-icon">✧</span><span><strong>Deep cleaning</strong><small>Move-in and move-out support</small></span><b>→</b></a>
     </section>
 
     <section class="section listings-section" id="properties">
-      <div class="listings-title"><div><p class="eyebrow">PRIME PROPERTY LISTINGS</p><h2>Find a place to call yours.</h2><p class="listings-intro">Explore property opportunities in Lusaka and beyond. Contact us for details or to arrange a viewing.</p></div><a class="list-your-property" href="https://wa.me/260976925565?text=Hello%20PRIME%2C%20I%20would%20like%20to%20list%20my%20property." target="_blank" rel="noopener">List your property <span>↗</span></a></div>
-      <div class="listing-toolbar"><div class="listing-tabs" role="group" aria-label="Filter properties"><button class="listing-tab active" type="button" data-filter="all">All properties</button><button class="listing-tab" type="button" data-filter="sale">For sale</button><button class="listing-tab" type="button" data-filter="rent">To rent</button></div><div class="listing-tools"><label class="listing-search"><span aria-hidden="true">⌕</span><input id="property-search" type="search" placeholder="Search location or property" aria-label="Search properties"></label><label class="sort-control"><span>Sort</span><select id="property-sort" aria-label="Sort properties"><option value="newest">Newest first</option><option value="title">Property name</option><option value="location">Location</option></select></label></div></div>
-      <div class="listing-results-head"><strong id="listing-count">1 property</strong><span>PRIME verified listing information</span></div>
+      <div class="listings-title"><div><p class="eyebrow">FEATURED PROPERTY</p><h2>Explore available opportunities.</h2><p class="listings-intro">Browse confirmed PRIME listings. Ask us for full details or to arrange a viewing.</p></div><a class="list-your-property" href="https://wa.me/260976925565?text=Hello%20PRIME%2C%20I%20would%20like%20to%20list%20my%20property." target="_blank" rel="noopener">List your property <span>↗</span></a></div>
+      <div class="listing-toolbar">
+        <div class="listing-tabs" role="group" aria-label="Filter properties"><button class="listing-tab active" type="button" data-filter="all">All</button><button class="listing-tab" type="button" data-filter="sale">For sale</button><button class="listing-tab" type="button" data-filter="rent">To rent</button></div>
+        <div class="listing-tools"><label class="listing-search"><span aria-hidden="true">⌕</span><input id="property-search" type="search" placeholder="Search location or property" aria-label="Search properties"></label><label class="sort-control"><span>Sort</span><select id="property-sort" aria-label="Sort properties"><option value="newest">Newest first</option><option value="title">Property name</option><option value="location">Location</option></select></label></div>
+      </div>
+      <div class="listing-results-head"><strong id="listing-count">1 property</strong><span>Property details supplied by PRIME</span></div>
       <div id="property-list" class="property-list" aria-live="polite"></div>
     </section>
 
-    <section class="cleaning-section" id="cleaning">
-      <div class="cleaning-copy"><p class="eyebrow">CLEANING SERVICES</p><h2>A fresh space.<br><em>Peace of mind.</em></h2><p>Cleaning support for homes, offices and other spaces. Tell us what you need.</p><a class="button button-light" href="#contact">Get a cleaning quote</a></div>
-      <div class="cleaning-feature"><div><span>01</span><h3>Reliable service</h3><p>We keep communication clear.</p></div><div><span>02</span><h3>Made for your space</h3><p>Practical cleaning to suit your needs.</p></div></div>
+    <section class="section areas-section" id="areas">
+      <div class="section-heading"><div><p class="eyebrow">EXPLORE LOCATIONS</p><h2>Where are you looking?</h2></div><p>Tell us the area you prefer and we’ll help you check current opportunities.</p></div>
+      <div class="area-grid">
+        <a href="#properties" class="area-card" data-area="Kabulonga"><span>01</span><strong>Kabulonga</strong><small>Ask about availability →</small></a>
+        <a href="#properties" class="area-card" data-area="Meanwood"><span>02</span><strong>Meanwood</strong><small>Ask about availability →</small></a>
+        <a href="#properties" class="area-card" data-area="Ibex Hill"><span>03</span><strong>Ibex Hill</strong><small>Ask about availability →</small></a>
+        <a href="#properties" class="area-card" data-area="Roma"><span>04</span><strong>Roma</strong><small>Ask about availability →</small></a>
+      </div>
     </section>
 
-    <section class="section about-section" id="about"><p class="eyebrow">ABOUT US</p><h2>Here to make things easier.</h2><p>PRIME helps people connect with property opportunities and dependable cleaning services in Lusaka.</p></section>
+    <section class="services-bento" id="services">
+      <div class="services-intro"><p class="eyebrow">PRIME SERVICES</p><h2>More than a property search.</h2><p>Cleaning support to help keep your home, office or property ready for what comes next.</p></div>
+      <article class="service-tile service-primary"><span>01 / CLEANING</span><h3>Move-in &amp; move-out cleaning</h3><p>Prepare a space for new occupants or freshen it after a move. Request a quote based on the property and cleaning required.</p><a href="https://wa.me/260976925565?text=Hello%20PRIME%2C%20I%20would%20like%20a%20move-in%20or%20move-out%20cleaning%20quote." target="_blank" rel="noopener">Request a cleaning quote →</a></article>
+      <article class="service-tile"><span>02 / HANDOVER</span><h3>Post-construction cleaning</h3><p>Cleaning support after building or renovation work, arranged to suit the site.</p><a href="https://wa.me/260976925565?text=Hello%20PRIME%2C%20I%20need%20a%20post-construction%20cleaning%20quote." target="_blank" rel="noopener">Discuss your project →</a></article>
+      <article class="service-tile"><span>03 / PROPERTY CARE</span><h3>Home &amp; office cleaning</h3><p>Tell us about your space and the cleaning schedule you need.</p><a href="https://wa.me/260976925565?text=Hello%20PRIME%2C%20I%20would%20like%20to%20enquire%20about%20home%20or%20office%20cleaning." target="_blank" rel="noopener">Make an enquiry →</a></article>
+    </section>
+
+    <section class="trust-band">
+      <div><strong>Clear communication</strong><span>Speak directly with PRIME about your enquiry.</span></div>
+      <div><strong>Property details matter</strong><span>We share confirmed listing information and clarify details on request.</span></div>
+      <div><strong>Lusaka, Zambia</strong><span>Local property and cleaning enquiries.</span></div>
+    </section>
+
+    <section class="section about-section" id="about"><p class="eyebrow">ABOUT PRIME</p><h2>Your property. Our priority.</h2><p>PRIME Estate &amp; Cleaning Services helps connect people with property opportunities and cleaning support. Contact our team for current availability, viewing arrangements or a service quote.</p></section>
 
     <section class="contact-section" id="contact">
-      <div><p class="eyebrow">GET IN TOUCH</p><h2>Let's talk.</h2><p>Property enquiry or cleaning quote? We’re happy to help.</p></div>
+      <div><p class="eyebrow">GET IN TOUCH</p><h2>Let's talk.</h2><p>Property enquiry or cleaning quote? Contact PRIME directly.</p></div>
       <div class="contact-actions"><a class="button button-green" href="https://wa.me/260976925565?text=Hello%20PRIME%2C%20I%20would%20like%20to%20make%20an%20enquiry." target="_blank" rel="noopener">Chat on WhatsApp</a><a class="email-link" href="mailto:primecleaningestate@gmail.com">primecleaningestate@gmail.com</a><a class="phone-link" href="tel:+260976925565">+260 976 925 565</a></div>
     </section>
   </main>
+  <div class="mobile-contact-bar"><a href="tel:+260976925565">Call PRIME</a><a href="https://wa.me/260976925565" target="_blank" rel="noopener">WhatsApp</a></div>
   <footer class="site-footer">
     <div class="footer-main">
-      <div class="footer-brand">
-        <div class="footer-logo-wrap"><img class="footer-logo" src="assets/file_00000000511081f48ac99ad6d3014359.png" alt="PRIME Estate & Cleaning Services official logo"></div>
-        <p class="footer-tagline">Your Property. Our Priority.</p>
-        <span class="footer-location">Lusaka, Zambia</span>
-      </div>
-      <div class="footer-column">
-        <h2>Property</h2>
-        <nav class="footer-property-links" aria-label="Property services">
-          <a href="#properties" data-transaction="rent">Rent</a>
-          <a href="#properties" data-transaction="sale">Buy</a>
-          <a href="https://wa.me/260976925565?text=Hello%20PRIME%2C%20I%20would%20like%20to%20list%20my%20property%20for%20sale%20or%20rent.%20Please%20contact%20me." target="_blank" rel="noopener">Sell</a>
-        </nav>
-      </div>
-      <div class="footer-column footer-contact">
-        <h2>Contact</h2>
-        <a href="https://wa.me/260976925565" target="_blank" rel="noopener">WhatsApp: +260 976 925 565</a>
-        <a href="mailto:primecleaningestate@gmail.com">primecleaningestate@gmail.com</a>
-      </div>
+      <div class="footer-brand"><div class="footer-logo-wrap"><img class="footer-logo" src="assets/file_00000000511081f48ac99ad6d3014359.png" alt="PRIME Estate &amp; Cleaning Services official logo"></div><p class="footer-tagline">Your Property. Our Priority.</p><span class="footer-location">Lusaka, Zambia</span></div>
+      <div class="footer-column"><h2>Explore</h2><nav class="footer-property-links" aria-label="Footer links"><a href="#properties">Properties</a><a href="#areas">Land &amp; Plots</a><a href="#services">Cleaning services</a><a href="#about">About PRIME</a></nav></div>
+      <div class="footer-column footer-contact"><h2>Contact</h2><a href="https://wa.me/260976925565" target="_blank" rel="noopener">WhatsApp: +260 976 925 565</a><a href="mailto:primecleaningestate@gmail.com">primecleaningestate@gmail.com</a><span>Contact us for current availability and business hours.</span></div>
     </div>
-    <div class="footer-bottom"><small>© <span id="year"></span> PRIME Estate & Cleaning Services. All rights reserved.</small><a href="#home">Back to top ↑</a></div>
+    <div class="footer-bottom"><small>© <span id="year"></span> PRIME Estate &amp; Cleaning Services. All rights reserved.</small><a href="#home">Back to top ↑</a></div>
   </footer>
   <script src="assets/properties.js"></script><script src="assets/site.js"></script>
 </body>
