@@ -346,7 +346,7 @@
   }
 
   async function loadAssignableStaff() {
-    const {data,error}=await db.from("prime_staff").select("user_id,role,display_name,active").eq("active",true).in("role",["property_agent","cleaning_team"]).order("created_at",{ascending:true});
+    const {data,error}=await db.from("prime_staff").select("user_id,role,display_name,active").eq("active",true).in("role",["website_admin","property_agent","cleaning_team"]).order("created_at",{ascending:true});
     if(error) throw error;
     assignableStaff=data||[];
     renderStaffAccess();
@@ -356,13 +356,13 @@
     const host=$("staffList");if(!host)return;host.replaceChildren();
     if(!assignableStaff.length){
       const empty=document.createElement("div");empty.className="notice";
-      empty.textContent="No staff members have been added yet. When you employ someone, add their secure account here. Property Agent and Cleaning Team access will be available.";
+      empty.textContent="No staff members have been added yet. Invite a Website Admin, Property Agent or Cleaning Team member when you are ready."
       host.append(empty);return;
     }
     assignableStaff.forEach(staff=>{
       const item=document.createElement("div");item.className="item";
       const name=document.createElement("strong");name.textContent=staff.display_name||"PRIME staff member";
-      const role=document.createElement("p");role.className="small";role.textContent=staff.role==="cleaning_team"?"Cleaning Team":"Property Agent";
+      const role=document.createElement("p");role.className="small";role.textContent=staff.role==="website_admin"?"Website Admin":staff.role==="cleaning_team"?"Cleaning Team":"Property Agent";
       item.append(name,role);host.append(item);
     });
   }
