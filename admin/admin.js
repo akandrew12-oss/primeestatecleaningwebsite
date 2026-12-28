@@ -857,7 +857,7 @@
     const button=$("inviteStaffButton");button.disabled=true;
     message("staffInviteMessage","Sending secure invitation…");
     try{
-      const {data,error}=await db.functions.invoke("invite-prime-staff",{body:{name:$("staffName").value.trim(),email:$("staffEmail").value.trim(),role:$("staffRole").value}});
+      const {data,error}=await db.functions.invoke("rapid-function",{body:{name:$("staffName").value.trim(),email:$("staffEmail").value.trim(),role:$("staffRole").value}});
       if(error)throw error;
       if(data?.error)throw new Error(data.error);
       $("staffInviteForm").reset();
