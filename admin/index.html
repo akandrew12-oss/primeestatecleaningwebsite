@@ -226,9 +226,10 @@
         </form><div id="propertyMessage" aria-live="polite"></div>
         <section id="photoPanel" class="item hidden">
           <h2>Property photographs</h2>
-          <p class="small">Upload up to 10 JPG, PNG or WebP photos per property. Maximum 8 MB each. The first uploaded photo becomes the main photo.</p>
+          <p class="small">Upload up to 10 JPG, PNG or WebP photos per property. Maximum 8 MB each. Preview your selected photos before uploading. The first photo is the main photo.</p>
           <label for="propertyPhotos">Choose photographs</label>
           <input id="propertyPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          <div id="propertyPhotoPreview" class="grid" aria-live="polite"></div>
           <button id="uploadPhotos" type="button">Upload photographs</button>
           <div id="photoMessage" aria-live="polite"></div>
           <div id="propertyPhotoList" class="grid"></div>
@@ -255,7 +256,7 @@
     script.onload=function(){
       if(!window.supabase||!window.supabase.createClient){load(index+1);return;}
       var app=document.createElement("script");
-      app.src="./admin.js?v=184";
+      app.src="./admin.js?v=185";
       app.onerror=function(){
         var box=document.getElementById("loginMessage");
         if(box){box.className="notice error";box.textContent="PRIME sign-in could not load. Please reload the page or contact support.";}
