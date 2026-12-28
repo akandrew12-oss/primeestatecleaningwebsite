@@ -857,6 +857,28 @@
     });
   }
 
+  $("forgotPasswordButton").addEventListener("click",async()=>{
+    const email=$("email").value.trim();
+    if(!email || !$("email").checkValidity()){
+      message("loginMessage","Enter your registered PRIME email address first, then tap Forgot password again.",true);
+      $("email").focus();
+      return;
+    }
+    const button=$("forgotPasswordButton");
+    button.disabled=true;
+    message("loginMessage","Requesting a secure password-reset email…");
+    try{
+      const redirectTo=window.location.origin+window.location.pathname;
+      const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
+      if(error) throw error;
+      message("loginMessage","If a PRIME account exists for that email address, a password-reset link has been sent. Check your inbox and spam folder. The link will let you create a new password.");
+    }catch(err){
+      message("loginMessage","Password reset could not be requested: "+formatError(err),true);
+    }finally{
+      button.disabled=false;
+    }
+  });
+
   $("loginForm").addEventListener("submit",async e=>{
     e.preventDefault();
     const form=e.currentTarget, button=form.querySelector('button[type="submit"]');
