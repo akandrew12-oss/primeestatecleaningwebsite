@@ -27,8 +27,20 @@ Deno.serve(async (req) => {
     const caller = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await caller.auth.getUser();
     if (authError || !authData.user) return json(req, { error: "Your sign-in has expired. Please sign in again." }, 401);
-    const { data: assurance, error: assuranceError } = await caller.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError || assurance.currentLevel !== "aal2") return json(req, { error: "Complete your authenticator verification before inviting staff." }, 403);
+    // The Edge Function client has no persisted browser session. Verify the signed
+    // access token with getUser() above, then read its AAL claim directly instead
+    // of calling getAuthenticatorAssuranceLevel(), which needs a local session.
+    let tokenClaims: Record<string, unknown> = {};
+    try {
+      const token = authorization.slice("Bearer ".length);
+      const payload = token.split(".")[1];
+      if (!payload) throw new Error("Missing token payload");
+      const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+      tokenClaims = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")));
+    } catch {
+      return json(req, { error: "Your secure sign-in could not be verified. Please sign in again." }, 401);
+    }
+    if (tokenClaims.aal !== "aal2") return json(req, { error: "Complete your authenticator verification before inviting staff." }, 403);
     const { data: owner, error: ownerError } = await caller.from("prime_staff").select("role,active").eq("user_id", authData.user.id).maybeSingle();
     if (ownerError || !owner?.active || owner.role !== "owner") return json(req, { error: "Only an active PRIME Owner can invite staff." }, 403);
 
