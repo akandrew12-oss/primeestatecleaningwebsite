@@ -35,10 +35,16 @@ async function loadLiveProperties(){
     if(!response.ok) throw new Error("Public property request failed ("+response.status+").");
     const rows = await response.json();
     const live = await Promise.all(rows.map(async p => {
-      const photoResponse = await fetch(PRIME_SUPABASE_URL + "/rest/v1/property_photos?select=storage_path,alt_text,display_order&property_id=eq."+encodeURIComponent(p.id)+"&order=display_order.asc", {headers});
-      if(!photoResponse.ok) throw new Error("Property photo request failed ("+photoResponse.status+").");
-      const photoRows = await photoResponse.json();
-      const photos = photoRows.slice(0,10).map(photo => PRIME_SUPABASE_URL + "/storage/v1/object/public/prime-property-photos/" + photo.storage_path.split("/").map(encodeURIComponent).join("/"));
+      // A photo-query failure should not hide an otherwise valid published listing.
+      let photoRows = [];
+      try {
+        const photoResponse = await fetch(PRIME_SUPABASE_URL + "/rest/v1/property_photos?select=storage_path,alt_text,display_order&property_id=eq."+encodeURIComponent(p.id)+"&order=display_order.asc", {headers});
+        if (photoResponse.ok) photoRows = await photoResponse.json();
+        else console.warn("PRIME property photos unavailable for listing:", p.id, photoResponse.status);
+      } catch (photoError) {
+        console.warn("PRIME property photos could not be loaded for listing:", p.id, photoError);
+      }
+      const photos = photoRows.slice(0,10).filter(photo => typeof photo.storage_path === "string" && photo.storage_path.length > 0).map(photo => PRIME_SUPABASE_URL + "/storage/v1/object/public/prime-property-photos/" + photo.storage_path.split("/").map(encodeURIComponent).join("/"));
       const size = p.size_value ? "Approximately " + Number(p.size_value).toLocaleString("en-US") + " " + (p.size_unit || "m²") : "";
       return {
         id:p.id, title:p.title, type:p.property_type, transaction:p.transaction,
