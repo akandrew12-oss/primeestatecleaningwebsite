@@ -100,7 +100,7 @@
   <section id="loginPanel" class="panel">
     <h1>PRIME sign in</h1><p>Owners and staff sign in here using their own PRIME email and password. Your role determines which dashboard features you can access.</p>
     <form id="loginForm">
-      <label for="email">Email address</label><input id="email" type="email" autocomplete="username" required value="primecleaningestate@gmail.com">
+      <label for="email">Email address</label><input id="email" type="email" autocomplete="username" required placeholder="Enter your PRIME email address">
       <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
       <button type="submit">Sign in securely</button>
     </form><div id="loginMessage" aria-live="polite"></div>
@@ -112,7 +112,7 @@
     <div id="mfaMessage" aria-live="polite"></div>
   </section>
   <section id="appPanel" class="hidden">
-    <div class="panel row"><div><h1>PRIME Owner Dashboard</h1><p id="signedInAs" class="small"></p></div><button id="signOut" class="light">Sign out</button></div>
+    <div class="panel row"><div><h1>PRIME Dashboard</h1><p id="signedInAs" class="small"></p></div><button id="signOut" class="light">Sign out</button></div>
     <div class="grid dashboard-summary">
       <div class="panel"><div class="small">Properties</div><div class="stat" id="propertyCount">—</div></div>
       <div class="panel"><div class="small">Customer enquiries</div><div class="stat" id="enquiryCount">—</div></div>
@@ -254,7 +254,7 @@
     script.onload=function(){
       if(!window.supabase||!window.supabase.createClient){load(index+1);return;}
       var app=document.createElement("script");
-      app.src="./admin.js?v=180";
+      app.src="./admin.js?v=181";
       app.onerror=function(){
         var box=document.getElementById("loginMessage");
         if(box){box.className="notice error";box.textContent="PRIME sign-in could not load. Please reload the page or contact support.";}
