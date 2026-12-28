@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     const role = String(body.role || "");
     if (name.length < 2 || name.length > 100) return json(req, { error: "Enter a staff name between 2 and 100 characters." }, 400);
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(req, { error: "Enter a valid email address." }, 400);
-    if (!["property_agent", "cleaning_team"].includes(role)) return json(req, { error: "Choose Property Agent or Cleaning Team." }, 400);
+    if (!["website_admin", "property_agent", "cleaning_team"].includes(role)) return json(req, { error: "Choose Website Admin, Property Agent or Cleaning Team." }, 400);
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const redirectTo = "https://akandrew12-oss.github.io/primeestatecleaningwebsite./admin/";
