@@ -73,9 +73,9 @@
     hide("loginPanel");hide("mfaPanel");show("appPanel");
     $("dealDate").value=localDateKey();
     const isOwner=staff.role==="owner", canManageContent=["owner","website_admin"].includes(staff.role), canViewProperties=["owner","website_admin","property_agent"].includes(staff.role), canViewViewings=["owner","website_admin","property_agent"].includes(staff.role);
-    document.querySelectorAll("[data-tab]").forEach(button=>{const tab=button.dataset.tab;const allowed=tab==="properties"||tab==="add"?canManageContent:tab==="enquiries"?true:tab==="viewings"?canViewViewings:tab==="deals"?isOwner:false;button.classList.toggle("hidden",!allowed);});
+    document.querySelectorAll("[data-tab]").forEach(button=>{const tab=button.dataset.tab;const allowed=tab==="properties"||tab==="add"?canManageContent:tab==="enquiries"?true:tab==="viewings"?canViewViewings:tab==="deals"||tab==="staff"?isOwner:false;button.classList.toggle("hidden",!allowed);});
     if(!canManageContent){hide("propertiesView");hide("addView");}
-    if(!isOwner)hide("dealsView");
+    if(!isOwner){hide("dealsView");hide("staffView");}
     if(!canViewViewings){hide("viewingsView");}
     await Promise.all([
       canViewProperties?loadProperties():Promise.resolve(),
@@ -316,6 +316,22 @@
     const {data,error}=await db.from("prime_staff").select("user_id,role,display_name,active").eq("active",true).in("role",["property_agent","cleaning_team"]).order("created_at",{ascending:true});
     if(error) throw error;
     assignableStaff=data||[];
+    renderStaffAccess();
+  }
+
+  function renderStaffAccess() {
+    const host=$("staffList");if(!host)return;host.replaceChildren();
+    if(!assignableStaff.length){
+      const empty=document.createElement("div");empty.className="notice";
+      empty.textContent="No staff members have been added yet. When you employ someone, add their secure account here. Property Agent and Cleaning Team access will be available.";
+      host.append(empty);return;
+    }
+    assignableStaff.forEach(staff=>{
+      const item=document.createElement("div");item.className="item";
+      const name=document.createElement("strong");name.textContent=staff.display_name||"PRIME staff member";
+      const role=document.createElement("p");role.className="small";role.textContent=staff.role==="cleaning_team"?"Cleaning Team":"Property Agent";
+      item.append(name,role);host.append(item);
+    });
   }
 
   function renderEnquiries() {
@@ -781,7 +797,7 @@
   });
 
   function activateTab(tab) {
-    ["properties","enquiries","viewings","deals","add"].forEach(t=>{ $(t+"View").classList.toggle("hidden",t!==tab); });
+    ["properties","enquiries","viewings","deals","add","staff"].forEach(t=>{ $(t+"View").classList.toggle("hidden",t!==tab); });
     document.querySelectorAll("[data-tab]").forEach(b=>{
       const selected=b.dataset.tab===tab;
       b.classList.toggle("active",selected);
@@ -834,6 +850,7 @@
   $("refreshEnquiries").addEventListener("click",()=>loadEnquiries().catch(e=>alert(formatError(e))));
   $("refreshViewings").addEventListener("click",()=>loadViewings().catch(e=>alert(formatError(e))));
   $("refreshDeals").addEventListener("click",()=>loadDeals().catch(e=>message("dealMessage",formatError(e),true)));
+  $("refreshStaff").addEventListener("click",()=>loadAssignableStaff().catch(e=>alert(formatError(e))));
   $("dealSearch").addEventListener("input",renderDeals);
   $("dealFilter").addEventListener("change",renderDeals);
   $("refreshActivity").addEventListener("click",async()=>{try{await Promise.all([loadEnquiries(),loadViewings()]);}catch(e){alert(formatError(e));}});
