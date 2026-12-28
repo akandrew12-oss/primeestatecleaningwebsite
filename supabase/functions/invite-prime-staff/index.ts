@@ -53,10 +53,38 @@ Deno.serve(async (req) => {
     if (!["property_agent", "cleaning_team"].includes(role)) return json(req, { error: "Choose Property Agent or Cleaning Team." }, 400);
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, { data: { display_name: name }, redirectTo: "https://akandrew12-oss.github.io/primeestatecleaningwebsite./admin/" });
+    const redirectTo = "https://akandrew12-oss.github.io/primeestatecleaningwebsite./admin/";
+
+    // If an earlier invitation already created this auth account and staff row,
+    // resend a password-setup link instead of trying to create a duplicate user.
+    const { data: usersPage, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (usersError) {
+      console.error("PRIME staff account lookup failed:", usersError.message);
+      return json(req, { error: "The existing staff account could not be checked. Please try again." }, 500);
+    }
+    const existingUser = usersPage.users.find(user => user.email?.toLowerCase() === email);
+    if (existingUser) {
+      const { data: existingStaff, error: staffError } = await admin.from("prime_staff")
+        .select("user_id,role,active").eq("user_id", existingUser.id).maybeSingle();
+      if (staffError) {
+        console.error("PRIME existing staff lookup failed:", staffError.message);
+        return json(req, { error: "The existing staff membership could not be checked. Please try again." }, 500);
+      }
+      if (!existingStaff || !existingStaff.active || existingStaff.role !== role) {
+        return json(req, { error: "This email already has an account. Ask the Owner to check its existing staff access before sending another invitation." }, 409);
+      }
+      const { error: resendError } = await admin.auth.resetPasswordForEmail(email, { redirectTo });
+      if (resendError) {
+        console.error("PRIME staff setup email resend failed:", resendError.message);
+        return json(req, { error: "The staff account exists, but its password-setup email could not be resent. Please try again." }, 400);
+      }
+      return json(req, { invited: true, resent: true, role });
+    }
+
+    const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, { data: { display_name: name }, redirectTo });
     if (inviteError || !invitation.user) {
       console.error("PRIME staff invitation failed:", inviteError?.message);
-      return json(req, { error: "The invitation could not be sent. Check that the email is correct and has not already been registered." }, 400);
+      return json(req, { error: "The invitation could not be sent. Check the email address and try again." }, 400);
     }
     const { error: insertError } = await admin.from("prime_staff").insert({ user_id: invitation.user.id, role, display_name: name, active: true });
     if (insertError) {
