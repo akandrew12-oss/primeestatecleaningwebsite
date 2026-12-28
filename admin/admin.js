@@ -104,16 +104,17 @@
     $("signedInAs").textContent=(staff.display_name||user.email)+" · "+staff.role.replaceAll("_"," ");
     currentStaffRole=staff.role;
     const whatsappForm=$("whatsappEnquiryForm");
-    if(whatsappForm) whatsappForm.closest("section")?.classList.toggle("hidden",staff.role==="cleaning_team");
-    if(staff.role==="cleaning_team"){
-      const heading=$("enquiriesView")?.querySelector("h2");
-      if(heading) heading.textContent="My assigned cleaning work";
-    }
+    if(whatsappForm) whatsappForm.closest("section")?.classList.toggle("hidden",!["owner","website_admin"].includes(staff.role));
+    const enquiryHeading=$("enquiriesView")?.querySelector(".row h2");
+    if(enquiryHeading) enquiryHeading.textContent=staff.role==="cleaning_team"?"My assigned cleaning work":staff.role==="property_agent"?"My assigned property enquiries":"Customer enquiries";
+    document.querySelectorAll(".dashboard-extra").forEach(section=>section.classList.toggle("hidden",staff.role!=="owner"));
+    document.querySelectorAll(".secondary-stats").forEach(section=>section.classList.toggle("hidden",staff.role!=="owner"));
     hide("loginPanel");hide("mfaPanel");show("appPanel");
     $("dealDate").value=localDateKey();
     const isOwner=staff.role==="owner", canManageContent=["owner","website_admin"].includes(staff.role), canViewProperties=["owner","website_admin","property_agent"].includes(staff.role), canViewViewings=["owner","website_admin","property_agent"].includes(staff.role);
-    document.querySelectorAll("[data-tab]").forEach(button=>{const tab=button.dataset.tab;const allowed=tab==="properties"||tab==="add"?canManageContent:tab==="enquiries"?true:tab==="viewings"?canViewViewings:tab==="deals"||tab==="staff"?isOwner:false;button.classList.toggle("hidden",!allowed);});
-    if(!canManageContent){hide("propertiesView");hide("addView");}
+    document.querySelectorAll("[data-tab]").forEach(button=>{const tab=button.dataset.tab;const allowed=tab==="properties"?canViewProperties:tab==="add"?canManageContent:tab==="enquiries"?true:tab==="viewings"?canViewViewings:tab==="deals"||tab==="staff"?isOwner:false;button.classList.toggle("hidden",!allowed);});
+    if(!canViewProperties){hide("propertiesView");}
+    if(!canManageContent){hide("addView");}
     if(!isOwner){hide("dealsView");hide("staffView");}
     if(!canViewViewings){hide("viewingsView");}
     await Promise.all([
@@ -123,7 +124,7 @@
       isOwner?loadDeals().catch(error=>{message("dealMessage","Completed deals could not be loaded: "+formatError(error),true); console.error(error);}):Promise.resolve(),
       ["owner","website_admin"].includes(staff.role)?loadAssignableStaff():Promise.resolve()
     ]);
-    const firstTab=isOwner||canManageContent?"properties":canViewViewings?"enquiries":"enquiries";activateTab(firstTab);
+    const firstTab=canManageContent||canViewProperties?"properties":"enquiries";activateTab(firstTab);
   }
 
   function localDateKey(value=new Date()) {
@@ -249,10 +250,12 @@
       const desc=document.createElement("p");desc.textContent=p.description||"";card.append(desc);
       if(p.created_at){const created=document.createElement("p");created.className="small";created.textContent="Added "+new Date(p.created_at).toLocaleDateString();card.append(created);}
       const actions=document.createElement("div");actions.className="actions";
+      if(["owner","website_admin"].includes(currentStaffRole)){
       const toggle=document.createElement("button");toggle.className="light";toggle.textContent=p.status==="published"?"Unpublish":"Publish";
       toggle.addEventListener("click",async()=>{toggle.disabled=true;const next=p.status==="published"?"draft":"published";const {error}=await db.from("properties").update({status:next}).eq("id",p.id);if(error)alert(formatError(error));await loadProperties();});
       const edit=document.createElement("button");edit.className="secondary";edit.textContent="Edit";edit.addEventListener("click",()=>editProperty(p));
       actions.append(toggle,edit);
+      }
       if(p.status==="published"){const view=document.createElement("a");view.href="../#properties";view.target="_blank";view.rel="noopener";view.textContent="View public listings";view.style.cssText="display:inline-block;padding:8px 10px;background:#e8eef4;border-radius:7px;text-decoration:none;color:#102b46;font-weight:700";actions.append(view);}
       card.append(actions);host.append(card);
     });
@@ -468,6 +471,7 @@
   async function loadEnquiries() {
     let enquiryQuery=db.from("enquiries").select("id,customer_name,phone,email,message,status,source,created_at,property_id,assigned_to,assigned_team");
     if(currentStaffRole==="cleaning_team") enquiryQuery=enquiryQuery.eq("assigned_team","cleaning");
+    if(currentStaffRole==="property_agent") enquiryQuery=enquiryQuery.eq("assigned_to",currentUser.id);
     const {data,error}=await enquiryQuery.order("created_at",{ascending:false}).limit(100);
     if(error) throw error;
     const {data:propertyData,error:propertyError}=await db.from("properties").select("id,title");
