@@ -5,7 +5,7 @@
   const PHOTO_BUCKET = "prime-property-photos";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const $ = (id) => document.getElementById(id);
-  let pendingFactorId = null, enrolment = false, currentUser = null, currentStaffRole = null, currentPhotoPropertyId = null, enquiryRecords = [], propertyRecords = [], viewingRecords = [], dealRecords = [], assignableStaff = [];
+  let pendingFactorId = null, enrolment = false, currentUser = null, currentStaffRole = null, currentPhotoPropertyId = null, enquiryRecords = [], propertyRecords = [], viewingRecords = [], dealRecords = [], assignableStaff = [], staffDirectory = [];
   const show = (id) => $(id).classList.remove("hidden");
   const hide = (id) => $(id).classList.add("hidden");
   const message = (id, text, bad=false) => { const el=$(id); el.textContent=text; el.className=text ? "notice"+(bad?" error":"") : ""; };
@@ -103,6 +103,12 @@
     }
     $("signedInAs").textContent=(staff.display_name||user.email)+" · "+staff.role.replaceAll("_"," ");
     currentStaffRole=staff.role;
+    const whatsappForm=$("whatsappEnquiryForm");
+    if(whatsappForm) whatsappForm.closest("section")?.classList.toggle("hidden",staff.role==="cleaning_team");
+    if(staff.role==="cleaning_team"){
+      const heading=$("enquiriesView")?.querySelector("h2");
+      if(heading) heading.textContent="My assigned cleaning work";
+    }
     hide("loginPanel");hide("mfaPanel");show("appPanel");
     $("dealDate").value=localDateKey();
     const isOwner=staff.role==="owner", canManageContent=["owner","website_admin"].includes(staff.role), canViewProperties=["owner","website_admin","property_agent"].includes(staff.role), canViewViewings=["owner","website_admin","property_agent"].includes(staff.role);
@@ -346,24 +352,34 @@
   }
 
   async function loadAssignableStaff() {
-    const {data,error}=await db.from("prime_staff").select("user_id,role,display_name,active").eq("active",true).in("role",["website_admin","property_agent","cleaning_team"]).order("created_at",{ascending:true});
+    const {data,error}=await db.from("prime_staff").select("user_id,role,display_name,active,created_at").in("role",["website_admin","property_agent","cleaning_team"]).order("created_at",{ascending:true});
     if(error) throw error;
-    assignableStaff=data||[];
+    staffDirectory=data||[];
+    assignableStaff=staffDirectory.filter(staff=>staff.active);
     renderStaffAccess();
   }
 
   function renderStaffAccess() {
     const host=$("staffList");if(!host)return;host.replaceChildren();
-    if(!assignableStaff.length){
+    if(!staffDirectory.length){
       const empty=document.createElement("div");empty.className="notice";
-      empty.textContent="No staff members have been added yet. Invite a Website Admin, Property Agent or Cleaning Team member when you are ready."
+      empty.textContent="No staff members have been added yet. Invite a Website Admin, Property Agent or Cleaning Team member when you are ready.";
       host.append(empty);return;
     }
-    assignableStaff.forEach(staff=>{
+    staffDirectory.forEach(staff=>{
       const item=document.createElement("div");item.className="item";
       const name=document.createElement("strong");name.textContent=staff.display_name||"PRIME staff member";
-      const role=document.createElement("p");role.className="small";role.textContent=staff.role==="website_admin"?"Website Admin":staff.role==="cleaning_team"?"Cleaning Team":"Property Agent";
-      item.append(name,role);host.append(item);
+      const role=document.createElement("p");role.className="small";role.textContent=(staff.role==="website_admin"?"Website Admin":staff.role==="cleaning_team"?"Cleaning Team":"Property Agent")+" · "+(staff.active?"Active":"Inactive");
+      const action=document.createElement("button");action.type="button";action.className="light";action.textContent=staff.active?"Deactivate staff":"Reactivate staff";
+      action.addEventListener("click",async()=>{
+        const nextActive=!staff.active;
+        if(!window.confirm((nextActive?"Reactivate ":"Deactivate ")+(staff.display_name||"this staff member")+"? "+(nextActive?"They will be able to sign in again.":"They will lose access to PRIME staff data and will be blocked at their next sign-in.")))return;
+        action.disabled=true;
+        const {error}=await db.from("prime_staff").update({active:nextActive}).eq("user_id",staff.user_id);
+        if(error){action.disabled=false;alert(formatError(error));return;}
+        await loadAssignableStaff();
+      });
+      item.append(name,role,action);host.append(item);
     });
   }
 
@@ -450,7 +466,9 @@
   }
 
   async function loadEnquiries() {
-    const {data,error}=await db.from("enquiries").select("id,customer_name,phone,email,message,status,source,created_at,property_id,assigned_to,assigned_team").order("created_at",{ascending:false}).limit(100);
+    let enquiryQuery=db.from("enquiries").select("id,customer_name,phone,email,message,status,source,created_at,property_id,assigned_to,assigned_team");
+    if(currentStaffRole==="cleaning_team") enquiryQuery=enquiryQuery.eq("assigned_team","cleaning");
+    const {data,error}=await enquiryQuery.order("created_at",{ascending:false}).limit(100);
     if(error) throw error;
     const {data:propertyData,error:propertyError}=await db.from("properties").select("id,title");
     if(propertyError) throw propertyError;
