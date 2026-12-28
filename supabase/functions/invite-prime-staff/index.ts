@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
     if (!["property_agent", "cleaning_team"].includes(role)) return json(req, { error: "Choose Property Agent or Cleaning Team." }, 400);
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, { data: { display_name: name } });
+    const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, { data: { display_name: name }, redirectTo: "https://akandrew12-oss.github.io/primeestatecleaningwebsite./admin/" });
     if (inviteError || !invitation.user) {
       console.error("PRIME staff invitation failed:", inviteError?.message);
       return json(req, { error: "The invitation could not be sent. Check that the email is correct and has not already been registered." }, 400);
