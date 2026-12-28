@@ -90,7 +90,7 @@ function renderProperties(){
     const photos = Array.isArray(p.photos) ? p.photos.filter(isSafePropertyPhoto).slice(0, 10) : [];
     const gallery = photos.length
       ? '<div class="property-gallery" data-gallery="' + escapeHTML(p.id) + '">' +
-          '<button class="gallery-main" type="button" data-gallery-open="0" aria-label="Open property photo"><img src="' + photos[0] + '" alt="' + escapeHTML(p.title) + ' — photo 1" loading="lazy"><span class="gallery-count">1 / ' + photos.length + '</span></button>' +
+          '<button class="gallery-main" type="button" data-gallery-open="0" aria-label="Open property photo"><img src="' + photos[0] + '" alt="' + escapeHTML(p.title) + '" loading="lazy"><span class="gallery-count">Photo 1 of ' + photos.length + '</span></button>' +
           (photos.length > 1 ? '<div class="gallery-thumbs">' + photos.map((src,i) => '<button type="button" class="gallery-thumb ' + (i===0?'active':'') + '" data-gallery-thumb="' + i + '" aria-label="Show photo ' + (i+1) + '"><img src="' + src + '" alt="" loading="lazy"></button>').join('') + '</div>' : '') +
         '</div>'
       : '<div class="property-visual"><div class="property-visual-inner"><strong>PRIME PROPERTY</strong><span>Property photographs will appear here</span></div></div>';
@@ -158,8 +158,8 @@ list?.addEventListener("click", event => {
     const index = Number(thumb.dataset.galleryThumb);
     if (!photos[index]) return;
     gallery.querySelector(".gallery-main img").src = photos[index];
-    gallery.querySelector(".gallery-main img").alt = property.title + " — photo " + (index+1);
-    gallery.querySelector(".gallery-count").textContent = (index+1) + " / " + photos.length;
+    gallery.querySelector(".gallery-main img").alt = property.title;
+    gallery.querySelector(".gallery-count").textContent = "Photo " + (index+1) + " of " + photos.length;
     gallery.querySelector(".gallery-main").dataset.galleryOpen = String(index);
     gallery.querySelectorAll(".gallery-thumb").forEach((button,i) => button.classList.toggle("active", i === index));
     return;
@@ -222,8 +222,8 @@ function showPhotoViewer(viewer,index) {
   const safeIndex = (index + photos.length) % photos.length;
   viewer.dataset.index = String(safeIndex);
   viewer.querySelector("img").src = photos[safeIndex];
-  viewer.querySelector("img").alt = viewer.dataset.title + " — photo " + (safeIndex+1);
-  viewer.querySelector(".photo-viewer-count").textContent = (safeIndex+1) + " / " + photos.length;
+  viewer.querySelector("img").alt = viewer.dataset.title;
+  viewer.querySelector(".photo-viewer-count").textContent = "Photo " + (safeIndex+1) + " of " + photos.length;
   viewer.classList.add("open");
 }
 function setTransaction(value){
