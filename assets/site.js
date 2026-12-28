@@ -301,7 +301,22 @@ enquiryForm?.addEventListener("submit", async event => {
   const phone = String(form.get("phone") || "").trim();
   const email = String(form.get("email") || "").trim();
   const type = String(form.get("enquiry_type") || "").trim();
-  const details = String(form.get("message") || "").trim();
+  const messageField = enquiryForm.querySelector('[name="message"]');
+  const details = String(messageField?.value || "").trim();
+  const pageCopyMarkers = [
+    /PRIME Estate & Cleaning Services\s+MENU\s+PROPERTY/i,
+    /THE PRIME PROPERTY COLLECTION/i,
+    /Featured property/i,
+    /View full details/i,
+    /Property description/i
+  ];
+  const pageCopyMatches = pageCopyMarkers.filter(pattern => pattern.test(details)).length;
+  if (details.length > 2500 || pageCopyMatches >= 2) {
+    enquiryFeedback.textContent = "Please enter only the message you want to send to PRIME. The message appears to contain website page text. Remove that text and try again.";
+    enquiryFeedback.className = "enquiry-feedback error";
+    messageField?.focus();
+    return;
+  }
   const propertyId = String(form.get("property_id") || "").trim();
   if (propertyId && !properties.some(p => p.id === propertyId && p.isPublished === true)) {
     enquiryFeedback.textContent = "Please choose a current published property or leave the listing field blank.";
