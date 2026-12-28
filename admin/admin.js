@@ -239,16 +239,15 @@
       const searchable=[p.title,p.location,p.description,p.property_type,p.price_label].filter(Boolean).join(" ").toLowerCase();
       return (!query||searchable.includes(query))&&(statusFilter==="all"||p.status===statusFilter)&&(transactionFilter==="all"||p.transaction===transactionFilter);
     });
-    $("propertyFilterSummary").textContent="Showing "+filtered.length+" of "+propertyRecords.length+" property records.";
+    $("propertyFilterSummary").textContent=filtered.length+" properties";
     const host=$("propertiesList");host.replaceChildren();
     if(!filtered.length){host.textContent=propertyRecords.length?"No properties match these filters.":"No property records yet. Add your first listing.";return;}
     filtered.forEach(p=>{
       const card=document.createElement("article");card.className="item";
       const h=document.createElement("h3");h.textContent=p.title;card.append(h);
       const detail=document.createElement("p");detail.className="small";detail.textContent=[p.location,p.transaction==="sale"?"For sale":"For rent",p.property_type,p.bedrooms!=null?p.bedrooms+" bedrooms":null,p.bathrooms!=null?p.bathrooms+" bathrooms":null,p.price_label,p.status==="published"?"Published":"Draft"].filter(Boolean).join(" · ");card.append(detail);
-      const propertyViewings=viewingRecords.filter(v=>v.property_id===p.id);const viewingStat=document.createElement("p");viewingStat.className="small";viewingStat.textContent="Recorded viewings: "+propertyViewings.length+" · Interested: "+propertyViewings.filter(v=>v.interest_level==="interested").length+" · Offers: "+propertyViewings.filter(v=>v.outcome==="offer_made"||v.outcome==="negotiating").length;card.append(viewingStat);
-      const desc=document.createElement("p");desc.textContent=p.description||"";card.append(desc);
-      if(p.created_at){const created=document.createElement("p");created.className="small";created.textContent="Added "+new Date(p.created_at).toLocaleDateString();card.append(created);}
+      const propertyViewings=viewingRecords.filter(v=>v.property_id===p.id);
+      const viewingStat=document.createElement("p");viewingStat.className="small";viewingStat.textContent="Viewings "+propertyViewings.length+" · Interested "+propertyViewings.filter(v=>v.interest_level==="interested").length+" · Offers "+propertyViewings.filter(v=>v.outcome==="offer_made"||v.outcome==="negotiating").length;card.append(viewingStat);
       const actions=document.createElement("div");actions.className="actions";
       if(["owner","website_admin"].includes(currentStaffRole)){
       const toggle=document.createElement("button");toggle.className="light";toggle.textContent=p.status==="published"?"Unpublish":"Publish";
