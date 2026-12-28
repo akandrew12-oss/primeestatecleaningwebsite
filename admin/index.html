@@ -85,6 +85,18 @@
 <body>
 <header><div><strong>PRIME</strong><br><span>ESTATE &amp; CLEANING SERVICES</span></div><span>OWNER DASHBOARD</span></header>
 <main>
+  <section id="invitePanel" class="panel hidden">
+    <h1>Set up your PRIME staff login</h1>
+    <p>Create a secure password to activate your staff account.</p>
+    <form id="invitePasswordForm">
+      <label for="invitePassword">New password</label>
+      <input id="invitePassword" type="password" autocomplete="new-password" minlength="10" required>
+      <label for="invitePasswordConfirm">Confirm new password</label>
+      <input id="invitePasswordConfirm" type="password" autocomplete="new-password" minlength="10" required>
+      <button type="submit" id="saveInvitePassword">Create secure login</button>
+    </form>
+    <div id="invitePasswordMessage" aria-live="polite"></div>
+  </section>
   <section id="loginPanel" class="panel">
     <h1>Owner sign in</h1><p>Sign in with your PRIME owner account. Keep your password private.</p>
     <form id="loginForm">
@@ -242,7 +254,7 @@
     script.onload=function(){
       if(!window.supabase||!window.supabase.createClient){load(index+1);return;}
       var app=document.createElement("script");
-      app.src="./admin.js?v=177";
+      app.src="./admin.js?v=178";
       app.onerror=function(){
         var box=document.getElementById("loginMessage");
         if(box){box.className="notice error";box.textContent="PRIME sign-in could not load. Please reload the page or contact support.";}
