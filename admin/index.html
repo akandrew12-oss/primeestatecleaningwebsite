@@ -98,7 +98,7 @@
     <div id="invitePasswordMessage" aria-live="polite"></div>
   </section>
   <section id="loginPanel" class="panel">
-    <h1>Owner sign in</h1><p>Sign in with your PRIME owner account. Keep your password private.</p>
+    <h1>PRIME sign in</h1><p>Owners and staff sign in here using their own PRIME email and password. Your role determines which dashboard features you can access.</p>
     <form id="loginForm">
       <label for="email">Email address</label><input id="email" type="email" autocomplete="username" required value="primecleaningestate@gmail.com">
       <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
@@ -254,7 +254,7 @@
     script.onload=function(){
       if(!window.supabase||!window.supabase.createClient){load(index+1);return;}
       var app=document.createElement("script");
-      app.src="./admin.js?v=178";
+      app.src="./admin.js?v=179";
       app.onerror=function(){
         var box=document.getElementById("loginMessage");
         if(box){box.className="notice error";box.textContent="PRIME sign-in could not load. Please reload the page or contact support.";}
