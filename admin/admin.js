@@ -5,7 +5,7 @@
   const PHOTO_BUCKET = "prime-property-photos";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const $ = (id) => document.getElementById(id);
-  let pendingFactorId = null, enrolment = false, currentUser = null, currentStaffRole = null, currentPhotoPropertyId = null, enquiryRecords = [], propertyRecords = [], viewingRecords = [], dealRecords = [], assignableStaff = [], staffDirectory = [];
+  let pendingFactorId = null, enrolment = false, currentUser = null, currentStaffRole = null, currentPhotoPropertyId = null, photoPreviewUrls = [], enquiryRecords = [], propertyRecords = [], viewingRecords = [], dealRecords = [], assignableStaff = [], staffDirectory = [];
   const show = (id) => $(id).classList.remove("hidden");
   const hide = (id) => $(id).classList.add("hidden");
   const message = (id, text, bad=false) => { const el=$(id); el.textContent=text; el.className=text ? "notice"+(bad?" error":"") : ""; };
@@ -283,6 +283,43 @@
     activateTab("add");
   }
 
+  function clearPhotoPreviews() {
+    photoPreviewUrls.forEach(url=>URL.revokeObjectURL(url));
+    photoPreviewUrls=[];
+    const host=$("propertyPhotoPreview");
+    if(host) host.replaceChildren();
+  }
+
+  function previewPropertyPhotos() {
+    const input=$("propertyPhotos");
+    const host=$("propertyPhotoPreview");
+    clearPhotoPreviews();
+    const files=Array.from(input.files||[]);
+    if(!files.length) return;
+    if(files.length>10) {
+      input.value="";
+      message("photoMessage","Choose no more than 10 photographs at once.",true);
+      return;
+    }
+    const allowed=new Set(["image/jpeg","image/png","image/webp"]);
+    const invalid=files.find(file=>!allowed.has(file.type)||file.size<=0||file.size>8*1024*1024);
+    if(invalid) {
+      input.value="";
+      message("photoMessage","Each photograph must be JPG, PNG or WebP and no larger than 8 MB.",true);
+      return;
+    }
+    message("photoMessage",files.length+" photograph(s) selected. Preview them below before uploading.");
+    files.forEach((file,index)=>{
+      const card=document.createElement("div");card.className="item";
+      const image=document.createElement("img");
+      const url=URL.createObjectURL(file);photoPreviewUrls.push(url);
+      image.src=url;image.alt="Preview of "+file.name;
+      image.style.width="100%";image.style.aspectRatio="4 / 3";image.style.objectFit="cover";image.style.borderRadius="8px";
+      const caption=document.createElement("p");caption.className="small";caption.textContent=file.name;
+      card.append(image,caption);host.append(card);
+    });
+  }
+
   async function loadPropertyPhotos(propertyId) {
     currentPhotoPropertyId=propertyId;
     const host=$("propertyPhotoList");host.replaceChildren();
@@ -345,6 +382,7 @@
       catch { throw new Error("The photo service returned an unreadable response (HTTP "+response.status+")."); }
       if(!response.ok) throw new Error(result.error||("Photo upload failed (HTTP "+response.status+")."));
       input.value="";
+      clearPhotoPreviews();
       message("photoMessage",(result.uploaded||files.length)+" photograph(s) uploaded successfully.");
       await loadPropertyPhotos(currentPhotoPropertyId);
     } catch(error) {
@@ -923,6 +961,7 @@
     activateTab("add");
     await Promise.all([loadProperties(),loadPropertyPhotos(currentPhotoPropertyId)]);
   });
+  $("propertyPhotos").addEventListener("change",previewPropertyPhotos);
   $("uploadPhotos").addEventListener("click",uploadPropertyPhotos);
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab)));
   document.querySelectorAll("[data-quick-tab]").forEach(button=>button.addEventListener("click",()=>{
