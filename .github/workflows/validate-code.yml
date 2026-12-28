@@ -1,0 +1,25 @@
+name: Validate PRIME website code
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check dashboard JavaScript syntax
+        run: node --check admin/admin.js
+      - name: Check public website JavaScript syntax
+        run: node --check assets/site.js
