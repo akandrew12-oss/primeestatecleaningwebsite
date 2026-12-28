@@ -863,7 +863,11 @@
       $("staffInviteForm").reset();
       message("staffInviteMessage","Invitation sent. The staff member must use the invitation email to set up their secure login.");
       await loadAssignableStaff();
-    }catch(err){message("staffInviteMessage",formatError(err),true);}
+    }catch(err){
+      let detail=formatError(err);
+      if(err?.context instanceof Response){try{const payload=await err.context.clone().json();if(payload?.error)detail=payload.error;}catch(_){try{const raw=await err.context.clone().text();if(raw)detail=raw.slice(0,500);}catch(__){}}}
+      message("staffInviteMessage",detail,true);
+    }
     finally{button.disabled=false;}
   });
 
