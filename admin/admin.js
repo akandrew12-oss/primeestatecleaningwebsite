@@ -851,6 +851,22 @@
   $("refreshViewings").addEventListener("click",()=>loadViewings().catch(e=>alert(formatError(e))));
   $("refreshDeals").addEventListener("click",()=>loadDeals().catch(e=>message("dealMessage",formatError(e),true)));
   $("refreshStaff").addEventListener("click",()=>loadAssignableStaff().catch(e=>alert(formatError(e))));
+  $("staffInviteForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(currentStaffRole!=="owner"){message("staffInviteMessage","Only the Owner can invite staff.",true);return;}
+    const button=$("inviteStaffButton");button.disabled=true;
+    message("staffInviteMessage","Sending secure invitation…");
+    try{
+      const {data,error}=await db.functions.invoke("invite-prime-staff",{body:{name:$("staffName").value.trim(),email:$("staffEmail").value.trim(),role:$("staffRole").value}});
+      if(error)throw error;
+      if(data?.error)throw new Error(data.error);
+      $("staffInviteForm").reset();
+      message("staffInviteMessage","Invitation sent. The staff member must use the invitation email to set up their secure login.");
+      await loadAssignableStaff();
+    }catch(err){message("staffInviteMessage",formatError(err),true);}
+    finally{button.disabled=false;}
+  });
+
   $("dealSearch").addEventListener("input",renderDeals);
   $("dealFilter").addEventListener("change",renderDeals);
   $("refreshActivity").addEventListener("click",async()=>{try{await Promise.all([loadEnquiries(),loadViewings()]);}catch(e){alert(formatError(e));}});
