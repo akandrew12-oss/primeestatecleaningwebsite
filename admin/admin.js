@@ -11,6 +11,38 @@
   const message = (id, text, bad=false) => { const el=$(id); el.textContent=text; el.className=text ? "notice"+(bad?" error":"") : ""; };
   const formatError = (e) => e?.message || "Something went wrong. Please try again.";
 
+  async function handleInvitationSetup() {
+    const isInvite = new URLSearchParams(window.location.hash.slice(1)).get("type") === "invite";
+    if (!isInvite) return false;
+    const { data: { session }, error } = await db.auth.getSession();
+    if (error || !session) {
+      show("loginPanel");
+      message("loginMessage","This invitation link is invalid or expired. Please ask the PRIME Owner to send a new invitation.",true);
+      return true;
+    }
+    hide("loginPanel"); hide("mfaPanel"); hide("appPanel"); show("invitePanel");
+    $("invitePasswordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const password = $("invitePassword").value;
+      const confirm = $("invitePasswordConfirm").value;
+      if (password.length < 10) { message("invitePasswordMessage","Use at least 10 characters for your password.",true); return; }
+      if (password !== confirm) { message("invitePasswordMessage","The passwords do not match.",true); return; }
+      const button = $("saveInvitePassword"); button.disabled = true;
+      message("invitePasswordMessage","Creating your secure login…");
+      try {
+        const { error: updateError } = await db.auth.updateUser({ password });
+        if (updateError) throw updateError;
+        await db.auth.signOut();
+        window.history.replaceState({}, document.title, window.location.pathname);
+        hide("invitePanel"); show("loginPanel");
+        message("loginMessage","Your password has been created. Please sign in with your email and new password.",false);
+      } catch (err) {
+        message("invitePasswordMessage",formatError(err),true);
+      } finally { button.disabled = false; }
+    }, { once: true });
+    return true;
+  }
+
   async function ensureMfa() {
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assuranceError) throw assuranceError;
@@ -884,5 +916,5 @@
   $("propertySearch").addEventListener("input",renderProperties);
   ["propertyStatusFilter","propertyTransactionFilter"].forEach(id=>$(id).addEventListener("change",renderProperties));
   $("signOut").addEventListener("click",async()=>{await db.auth.signOut();currentUser=null;currentPhotoPropertyId=null;hide("appPanel");hide("mfaPanel");show("loginPanel");});
-  db.auth.getSession().then(async({data,error})=>{if(error||!data.session)return;try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(e){message("loginMessage",formatError(e),true);}});
+  (async()=>{try{if(await handleInvitationSetup())return;const {data,error}=await db.auth.getSession();if(error||!data.session)return;try{const ready=await ensureMfa();if(ready)await openDashboard();}catch(e){message("loginMessage",formatError(e),true);}}catch(e){message("loginMessage",formatError(e),true);}})();
 })();
