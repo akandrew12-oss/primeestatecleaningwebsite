@@ -169,8 +169,16 @@
       </div>
       <div id="staffView" class="hidden">
         <div class="row"><h2>Staff access</h2><button id="refreshStaff" type="button" class="light">Refresh</button></div>
-        <p class="small">Manage access when PRIME hires staff. Only the Owner can control staff accounts. There is no public registration.</p>
-        <div id="staffList" aria-live="polite"></div>
+        <p class="small">Invite staff when you are ready. Only the Owner can add staff; public registration is closed.</p>
+        <form id="staffInviteForm" class="item">
+          <h3>Invite a staff member</h3>
+          <label for="staffName">Staff member name</label><input id="staffName" name="name" type="text" maxlength="100" autocomplete="name" required>
+          <label for="staffEmail">Email address</label><input id="staffEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
+          <label for="staffRole">Staff role</label><select id="staffRole" name="role" required><option value="property_agent">Property Agent</option><option value="cleaning_team">Cleaning Team</option></select>
+          <button type="submit" id="inviteStaffButton">Send secure invitation</button>
+          <p id="staffInviteMessage" class="notice" aria-live="polite"></p>
+        </form>
+        <h3>Active staff</h3><div id="staffList" aria-live="polite"></div>
       </div>
       <div id="dealsView" class="hidden">
         <div class="row"><h2>Completed property deals</h2><button id="refreshDeals" class="light">Refresh</button></div>
