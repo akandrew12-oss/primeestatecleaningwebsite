@@ -12,12 +12,13 @@
   const formatError = (e) => e?.message || "Something went wrong. Please try again.";
 
   async function handleInvitationSetup() {
-    const isInvite = new URLSearchParams(window.location.hash.slice(1)).get("type") === "invite";
+    const invitationType = new URLSearchParams(window.location.hash.slice(1)).get("type");
+    const isInvite = invitationType === "invite" || invitationType === "recovery";
     if (!isInvite) return false;
     const { data: { session }, error } = await db.auth.getSession();
     if (error || !session) {
       show("loginPanel");
-      message("loginMessage","This invitation link is invalid or expired. Please ask the PRIME Owner to send a new invitation.",true);
+      message("loginMessage","This staff setup link is invalid or expired. Please ask the PRIME Owner to resend the setup email.",true);
       return true;
     }
     hide("loginPanel"); hide("mfaPanel"); hide("appPanel"); show("invitePanel");
@@ -28,7 +29,7 @@
       if (password.length < 10) { message("invitePasswordMessage","Use at least 10 characters for your password.",true); return; }
       if (password !== confirm) { message("invitePasswordMessage","The passwords do not match.",true); return; }
       const button = $("saveInvitePassword"); button.disabled = true;
-      message("invitePasswordMessage","Creating your secure login…");
+      message("invitePasswordMessage","Saving your secure password…");
       try {
         const { error: updateError } = await db.auth.updateUser({ password });
         if (updateError) throw updateError;
