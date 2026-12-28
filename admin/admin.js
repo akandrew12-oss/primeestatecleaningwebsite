@@ -383,8 +383,8 @@
       if(!response.ok) throw new Error(result.error||("Photo upload failed (HTTP "+response.status+")."));
       input.value="";
       clearPhotoPreviews();
-      message("photoMessage",(result.uploaded||files.length)+" photograph(s) uploaded successfully.");
       await loadPropertyPhotos(currentPhotoPropertyId);
+      message("photoMessage",(result.uploaded||files.length)+" photograph(s) uploaded successfully.");
     } catch(error) {
       message("photoMessage",formatError(error),true);
     } finally {
