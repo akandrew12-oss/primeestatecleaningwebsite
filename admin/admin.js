@@ -847,8 +847,17 @@
     try {
       const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
       if(error) throw error;
-      const ready=await ensureMfa();
-      if(ready) await openDashboard();
+      const {data:{user},error:userError}=await db.auth.getUser();
+      if(userError || !user) throw userError || new Error("Please sign in again.");
+      const {data:staff,error:staffError}=await db.from("prime_staff").select("role,active").eq("user_id",user.id).maybeSingle();
+      if(staffError) throw staffError;
+      if(!staff || !staff.active) throw new Error("This account is not authorised for the PRIME dashboard. Contact the owner.");
+      if(staff.role==="owner") {
+        const ready=await ensureMfa();
+        if(ready) await openDashboard();
+      } else {
+        await openDashboard();
+      }
     } catch(err) {
       hide("mfaPanel"); hide("appPanel"); show("loginPanel");
       message("loginMessage","Login could not continue: "+formatError(err),true);
