@@ -256,8 +256,31 @@ sortSelect?.addEventListener("change", renderProperties);
 document.querySelector("#year").textContent = new Date().getFullYear();
 const toggle = document.querySelector(".menu-toggle");
 const nav = document.querySelector(".nav");
-toggle?.addEventListener("click", () => { const open = nav.classList.toggle("open"); toggle.setAttribute("aria-expanded", String(open)); toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu"); toggle.querySelector(".menu-label").textContent = open ? "CLOSE" : "MENU"; });
-nav?.querySelectorAll("a").forEach(a => a.addEventListener("click", () => { nav.classList.remove("open"); toggle?.setAttribute("aria-expanded", "false"); toggle?.setAttribute("aria-label", "Open menu"); const label = toggle?.querySelector(".menu-label"); if(label) label.textContent = "MENU"; }));
+function closeMobileMenu({returnFocus = false} = {}) {
+  if (!toggle || !nav) return;
+  nav.classList.remove("open");
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-label", "Open menu");
+  const label = toggle.querySelector(".menu-label");
+  if (label) label.textContent = "MENU";
+  if (returnFocus) toggle.focus();
+}
+toggle?.addEventListener("click", () => {
+  const open = nav?.classList.toggle("open") || false;
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  const label = toggle.querySelector(".menu-label");
+  if (label) label.textContent = open ? "CLOSE" : "MENU";
+});
+nav?.querySelectorAll("a").forEach(a => a.addEventListener("click", () => closeMobileMenu()));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && nav?.classList.contains("open")) closeMobileMenu({returnFocus:true});
+});
+document.addEventListener("click", event => {
+  if (!nav?.classList.contains("open")) return;
+  if (nav.contains(event.target) || toggle?.contains(event.target)) return;
+  closeMobileMenu();
+});
 renderProperties();
 loadLiveProperties();
 const enquiryForm = document.querySelector("#prime-enquiry-form");
