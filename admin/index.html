@@ -254,7 +254,7 @@
     script.onload=function(){
       if(!window.supabase||!window.supabase.createClient){load(index+1);return;}
       var app=document.createElement("script");
-      app.src="./admin.js?v=179";
+      app.src="./admin.js?v=180";
       app.onerror=function(){
         var box=document.getElementById("loginMessage");
         if(box){box.className="notice error";box.textContent="PRIME sign-in could not load. Please reload the page or contact support.";}
