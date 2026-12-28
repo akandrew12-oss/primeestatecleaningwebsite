@@ -5,7 +5,7 @@
   const PHOTO_BUCKET = "prime-property-photos";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const $ = (id) => document.getElementById(id);
-  let pendingFactorId = null, enrolment = false, currentUser = null, currentPhotoPropertyId = null, enquiryRecords = [], propertyRecords = [], viewingRecords = [], dealRecords = [];
+  let pendingFactorId = null, enrolment = false, currentUser = null, currentStaffRole = null, currentPhotoPropertyId = null, enquiryRecords = [], propertyRecords = [], viewingRecords = [], dealRecords = [], assignableStaff = [];
   const show = (id) => $(id).classList.remove("hidden");
   const hide = (id) => $(id).classList.add("hidden");
   const message = (id, text, bad=false) => { const el=$(id); el.textContent=text; el.className=text ? "notice"+(bad?" error":"") : ""; };
@@ -63,15 +63,28 @@
     const {data:{user},error:userError}=await db.auth.getUser();
     if(userError || !user) throw userError || new Error("Please sign in again.");
     currentUser=user;
-    const {data:staff,error}=await db.from("prime_staff").select("role,active").eq("user_id",user.id).maybeSingle();
+    const {data:staff,error}=await db.from("prime_staff").select("role,active,display_name").eq("user_id",user.id).maybeSingle();
     if(error) throw error;
-    if(!staff || !staff.active || !["owner","editor"].includes(staff.role)) {
+    if(!staff || !staff.active || !["owner","website_admin","property_agent","cleaning_team"].includes(staff.role)) {
       await db.auth.signOut(); throw new Error("This account is not authorised for the PRIME dashboard. Contact the owner.");
     }
-    $("signedInAs").textContent=user.email+" · "+staff.role;
+    $("signedInAs").textContent=(staff.display_name||user.email)+" · "+staff.role.replaceAll("_"," ");
+    currentStaffRole=staff.role;
     hide("loginPanel");hide("mfaPanel");show("appPanel");
     $("dealDate").value=localDateKey();
-    await Promise.all([loadProperties(),loadEnquiries(),loadViewings().catch(error=>{ $("viewingCount").textContent="—"; message("viewingMessage","Database setup required: confirm migrations 007_property_viewings.sql and 008_link_viewings_to_enquiries.sql have both been run in the Supabase SQL Editor, then refresh this section.",true); console.error(error); }),loadDeals().catch(error=>{message("dealMessage","Database setup required: run supabase/migrations/009_completed_property_deals.sql in the Supabase SQL Editor, then refresh this section. "+formatError(error),true); console.error(error);})]);
+    const isOwner=staff.role==="owner", canManageContent=["owner","website_admin"].includes(staff.role), canViewProperties=["owner","website_admin","property_agent"].includes(staff.role), canViewViewings=["owner","website_admin","property_agent"].includes(staff.role);
+    document.querySelectorAll("[data-tab]").forEach(button=>{const tab=button.dataset.tab;const allowed=tab==="properties"||tab==="add"?canManageContent:tab==="enquiries"?true:tab==="viewings"?canViewViewings:tab==="deals"?isOwner:false;button.classList.toggle("hidden",!allowed);});
+    if(!canManageContent){hide("propertiesView");hide("addView");}
+    if(!isOwner)hide("dealsView");
+    if(!canViewViewings){hide("viewingsView");}
+    await Promise.all([
+      canViewProperties?loadProperties():Promise.resolve(),
+      loadEnquiries(),
+      canViewViewings?loadViewings().catch(error=>{ $("viewingCount").textContent="—"; message("viewingMessage","Viewing records could not be loaded: "+formatError(error),true); console.error(error); }):Promise.resolve(),
+      isOwner?loadDeals().catch(error=>{message("dealMessage","Completed deals could not be loaded: "+formatError(error),true); console.error(error);}):Promise.resolve(),
+      ["owner","website_admin"].includes(staff.role)?loadAssignableStaff():Promise.resolve()
+    ]);
+    const firstTab=isOwner||canManageContent?"properties":canViewViewings?"enquiries":"enquiries";activateTab(firstTab);
   }
 
   function localDateKey(value=new Date()) {
@@ -299,6 +312,12 @@
     }
   }
 
+  async function loadAssignableStaff() {
+    const {data,error}=await db.from("prime_staff").select("user_id,role,display_name,active").eq("active",true).in("role",["property_agent","cleaning_team"]).order("created_at",{ascending:true});
+    if(error) throw error;
+    assignableStaff=data||[];
+  }
+
   function renderEnquiries() {
     const query=$("enquirySearch").value.trim().toLowerCase();
     const statusFilter=$("enquiryStatusFilter").value;
@@ -320,6 +339,16 @@
       status.setAttribute("aria-label","Enquiry status: "+status.textContent);card.append(status);
       const details=document.createElement("p");details.className="small";details.textContent=[e.email,new Date(e.created_at).toLocaleString()].filter(Boolean).join(" · ");card.append(details);
       if(e.property_title){const linked=document.createElement("p");linked.className="small";linked.textContent="Property: "+e.property_title;card.append(linked);}
+      if(["owner","website_admin"].includes(currentStaffRole)){
+        const assignment=document.createElement("div");assignment.className="item";assignment.style.margin="10px 0";
+        const label=document.createElement("p");label.className="small";label.textContent=e.assigned_to?"Assigned to: "+(assignableStaff.find(s=>s.user_id===e.assigned_to)?.display_name||"Team member")+" · "+(e.assigned_team==="cleaning"?"Cleaning team":"Property team"):"Not assigned";assignment.append(label);
+        const team=document.createElement("select");team.setAttribute("aria-label","Customer team");
+        [["property","Property team"],["cleaning","Cleaning team"]].forEach(([value,name])=>{const option=new Option(name,value);option.selected=e.assigned_team===value;team.add(option);});assignment.append(team);
+        const person=document.createElement("select");person.setAttribute("aria-label","Assign customer to staff member");
+        const fillPeople=()=>{person.replaceChildren(new Option("Choose team member",""));assignableStaff.filter(s=>s.role===(team.value==="property"?"property_agent":"cleaning_team")).forEach(s=>person.add(new Option(s.display_name||s.user_id.slice(0,8),s.user_id)));if(e.assigned_team===team.value&&e.assigned_to)person.value=e.assigned_to;};
+        team.value=e.assigned_team||"property";fillPeople();team.addEventListener("change",fillPeople);assignment.append(person);
+        const save=document.createElement("button");save.type="button";save.className="light";save.textContent="Save assignment";save.addEventListener("click",async()=>{if(!person.value){alert("Choose an active team member first.");return;}save.disabled=true;const result=await db.from("enquiries").update({assigned_to:person.value,assigned_team:team.value}).eq("id",e.id);save.disabled=false;if(result.error){alert(formatError(result.error));return;}e.assigned_to=person.value;e.assigned_team=team.value;renderEnquiries();});assignment.append(save);card.append(assignment);
+      }
       const actions=document.createElement("div");actions.className="actions";
       const digits=String(e.phone||"").replace(/\D/g,"");
       const isLocalZambia=digits.startsWith("0");
@@ -372,7 +401,7 @@
   }
 
   async function loadEnquiries() {
-    const {data,error}=await db.from("enquiries").select("id,customer_name,phone,email,message,status,source,created_at,property_id").order("created_at",{ascending:false}).limit(100);
+    const {data,error}=await db.from("enquiries").select("id,customer_name,phone,email,message,status,source,created_at,property_id,assigned_to,assigned_team").order("created_at",{ascending:false}).limit(100);
     if(error) throw error;
     const {data:propertyData,error:propertyError}=await db.from("properties").select("id,title");
     if(propertyError) throw propertyError;
