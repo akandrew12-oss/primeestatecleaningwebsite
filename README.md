@@ -6,8 +6,8 @@ Public website and staff dashboard for PRIME Estate & Cleaning Services in Lusak
 
 ## Live website
 
-- Public website: https://akandrew12-oss.github.io/primeestatecleaningwebsite./
-- Staff and owner dashboard: https://akandrew12-oss.github.io/primeestatecleaningwebsite./admin/
+- Public website: https://akandrew12-oss.github.io/primeestatecleaningwebsite/
+- Staff and owner dashboard: https://akandrew12-oss.github.io/primeestatecleaningwebsite/admin/
 
 The public website presents published property listings, property search filters, photo galleries, cleaning and property-care services, and a customer enquiry form. Website enquiries are stored in Supabase and appear in the authorised dashboard. Customers can also contact PRIME directly by WhatsApp, telephone or email.
 
