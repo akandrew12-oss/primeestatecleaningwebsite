@@ -293,3 +293,37 @@
   outline:2px solid #247b53;
   outline-offset:1px;
 }
+
+
+/* PRIME full property detail presentation */
+.property-details-panel{width:min(1040px,100%);max-height:calc(100vh - 44px);border-radius:4px}
+.property-details-gallery{position:relative;background:#eef1ed}
+.property-details-photo{height:clamp(260px,42vw,470px)}
+.property-details-no-photo{min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:#53636a;background:linear-gradient(135deg,#edf2ee,#dfe8e1);letter-spacing:.08em;font-size:11px}
+.property-details-no-photo strong{font:800 18px 'Manrope',sans-serif;color:#102b3f}
+.property-details-photo-count{position:absolute;right:18px;bottom:18px;padding:7px 11px;background:#102b3fdd;color:#fff;font-size:10px}
+.property-details-body{padding:28px clamp(20px,4vw,48px) 34px}
+.property-details-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.property-details-ref{font-size:10px;color:#78877e;letter-spacing:.06em;text-transform:uppercase}
+.property-details-body h2{max-width:760px;font-size:clamp(24px,3vw,34px);margin:15px 0 8px}
+.property-details-section,.property-details-location{padding-top:22px;margin-top:22px;border-top:1px solid var(--line)}
+.property-details-kicker,.property-details-section-heading>span{font-size:9px;font-weight:800;letter-spacing:.14em;color:var(--green)}
+.property-details-body h3{font-size:17px;margin:7px 0 9px}
+.property-details-location p{font-size:12px;line-height:1.7;color:#53636a;margin:0 0 10px}
+.property-details-location>a{font-size:11px;font-weight:700;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.property-details-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}
+.property-details-enquire,.property-details-contact{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:13px 18px;border:0;border-radius:3px;font-size:11px;font-weight:700;cursor:pointer}
+.property-details-enquire{background:#102b3f;color:#fff}
+.property-details-contact{margin:0;background:#247b53;color:#fff}
+.property-details-note{font-size:10px;line-height:1.6;color:#78877e;margin:16px 0 0}
+.property-similar{padding:24px clamp(20px,4vw,48px) 34px;background:#f5f7f4;border-top:1px solid #e1e9e2}
+.property-details-section-heading h3{margin:6px 0 15px}
+.property-similar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.property-similar-card{display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid #dfe8e0;background:#fff;cursor:pointer;min-width:0}
+.property-similar-card img,.property-similar-placeholder{width:100%;height:105px;object-fit:cover}
+.property-similar-placeholder{display:flex;align-items:center;justify-content:center;background:#e8eee9;color:#102b3f;font:700 11px 'Manrope',sans-serif}
+.property-similar-card>span:last-child{display:flex;flex-direction:column;gap:6px;padding:11px}
+.property-similar-card strong{font-size:11px;line-height:1.4;color:#102b3f}
+.property-similar-card small{font-size:10px;color:#78877e}
+.property-similar-card b{font-size:11px;color:#247b53}
+@media(max-width:700px){.property-details-overlay{padding:8px}.property-details-panel{max-height:calc(100vh - 16px)}.property-details-photo{height:230px}.property-details-body{padding:20px 18px 24px}.property-details-heading{align-items:flex-start}.property-details-actions>*{width:100%}.property-similar-grid{grid-template-columns:1fr}.property-similar-card{display:grid;grid-template-columns:105px 1fr}.property-similar-card img,.property-similar-placeholder{height:100%;min-height:100px}}
