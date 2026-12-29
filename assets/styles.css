@@ -218,3 +218,23 @@
 .about-actions a:first-child{background:var(--green);color:#fff}
 .about-actions a:hover{background:var(--navy);border-color:var(--navy);color:#fff}
 @media(max-width:700px){.about-actions{gap:9px}.about-actions a{justify-content:space-between;flex:1 1 100%}}
+
+
+/* HomeNet-inspired listing search controls, adapted to PRIME */
+.listing-tools{flex:1;justify-content:flex-end;min-width:0}
+.listing-search{flex:1;max-width:360px;min-width:170px;background:#fff}
+.listing-search:focus-within{border-color:#9ab9a4;box-shadow:0 0 0 3px #247b5312}
+.listing-search input{min-width:0}
+.listing-tabs{align-items:center}
+.listing-tab{transition:background .18s,color .18s}
+.listing-tab:not(.active):hover{background:#edf4ef;color:var(--green)}
+@media(max-width:700px){
+  .listing-tools{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .listing-search{max-width:none;min-width:0;height:40px}
+  .listing-search input{width:100%;min-width:0}
+  .listing-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .listing-tab{padding:9px 4px;font-size:9px;white-space:nowrap}
+}
+@media(max-width:380px){
+  .listing-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
