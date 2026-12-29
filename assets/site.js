@@ -145,13 +145,28 @@ list?.addEventListener("click", event => {
       property.bathrooms != null ? ["Bathrooms",property.bathrooms] : null
     ].filter(Boolean);
     const message = encodeURIComponent("Hello PRIME, I am enquiring about " + property.title + " at " + property.location + ". Please share further details and viewing arrangements.");
+    const similar = properties.filter(p => p.id !== property.id && p.isPublished === true).slice(0,3);
+    const locationSearch = encodeURIComponent(property.location + ", Lusaka, Zambia");
+    const enquiryLink = '<button type="button" class="property-details-enquire" data-details-enquire="' + escapeHTML(property.id) + '">Send a property enquiry →</button>';
+    const similarMarkup = similar.length ? '<section class="property-similar"><div class="property-details-section-heading"><span>KEEP EXPLORING</span><h3>Similar properties</h3></div><div class="property-similar-grid">' + similar.map(p => '<button type="button" class="property-similar-card" data-property-details="' + escapeHTML(p.id) + '">' + (p.photos && p.photos.length && isSafePropertyPhoto(p.photos[0]) ? '<img src="' + p.photos[0] + '" alt="" loading="lazy">' : '<span class="property-similar-placeholder">PRIME PROPERTY</span>') + '<span><strong>' + escapeHTML(p.title) + '</strong><small>' + escapeHTML(p.location) + '</small><b>' + escapeHTML(p.price) + '</b></span></button>').join('') + '</div></section>' : '';
     panel.innerHTML = '<div class="property-details-panel"><button type="button" class="property-details-close" data-details-close aria-label="Close details">×</button>' +
-      (photos.length ? '<img class="property-details-photo" src="' + photos[0] + '" alt="' + escapeHTML(property.title) + '">' +
-        (photos.length > 1 ? '<div class="property-details-thumbs">' + photos.map((src,i) => '<button type="button" class="' + (i===0?'active':'') + '" data-details-photo="' + src + '" aria-label="View photo ' + (i+1) + '"><img src="' + src + '" alt=""></button>').join('') + '</div>' : '') : '') +
-      '<div class="property-details-body"><span class="property-tag">' + escapeHTML(listingStatus) + '</span><h2 id="property-details-title">' + escapeHTML(property.title) + '</h2><p class="property-location">⌖ ' + escapeHTML(property.location) + '</p><p class="property-details-price">' + escapeHTML(property.price) + '</p>' +
+      '<div class="property-details-gallery">' + (photos.length ? '<img class="property-details-photo" src="' + photos[0] + '" alt="' + escapeHTML(property.title) + '">' + (photos.length > 1 ? '<div class="property-details-thumbs">' + photos.map((src,i) => '<button type="button" class="' + (i===0?'active':'') + '" data-details-photo="' + src + '" aria-label="View photo ' + (i+1) + '"><img src="' + src + '" alt=""></button>').join('') + '</div>' : '') : '<div class="property-details-no-photo"><strong>PRIME PROPERTY</strong><span>Photographs available on request</span></div>') + '<span class="property-details-photo-count">' + (photos.length ? photos.length + (photos.length === 1 ? ' photograph' : ' photographs') : 'Photo gallery') + '</span></div>' +
+      '<div class="property-details-body"><div class="property-details-heading"><span class="property-tag">' + escapeHTML(listingStatus) + '</span><span class="property-details-ref">PRIME LISTING · ' + escapeHTML(property.id) + '</span></div><h2 id="property-details-title">' + escapeHTML(property.title) + '</h2><p class="property-location">⌖ ' + escapeHTML(property.location) + '</p><p class="property-details-price">' + escapeHTML(property.price) + '</p>' +
       '<div class="property-details-facts">' + facts.map(([label,value]) => '<div><small>' + escapeHTML(label) + '</small><strong>' + escapeHTML(value) + '</strong></div>').join('') + '</div>' +
-      '<h3>Property description</h3><p class="property-details-description">' + escapeHTML(property.description || "Please contact PRIME for further property details.") + '</p>' +
-      '<a class="property-details-contact" href="https://wa.me/260976925565?text=' + message + '" target="_blank" rel="noopener">Enquire about this property on WhatsApp →</a></div></div>';
+      '<section class="property-details-section"><span class="property-details-kicker">ABOUT THIS PROPERTY</span><h3>Property description</h3><p class="property-details-description">' + escapeHTML(property.description || "Please contact PRIME for further property details.") + '</p></section>' +
+      '<section class="property-details-location"><span class="property-details-kicker">LOCATION</span><h3>' + escapeHTML(property.location) + '</h3><p>Contact PRIME for further location information and to arrange a viewing.</p><a href="https://www.google.com/maps/search/?api=1&query=' + locationSearch + '" target="_blank" rel="noopener">Explore this area on Google Maps ↗</a></section>' +
+      '<div class="property-details-actions">' + enquiryLink + '<a class="property-details-contact" href="https://wa.me/260976925565?text=' + message + '" target="_blank" rel="noopener">WhatsApp PRIME ↗</a></div>' +
+      '<p class="property-details-note">Property information and availability should be confirmed directly with PRIME before making a decision.</p></div>' + similarMarkup + '</div>';
+    panel.querySelector("[data-details-enquire]")?.addEventListener("click", () => {
+      if (enquiryProperty) enquiryProperty.value = property.id;
+      if (enquiryTypeSelect) enquiryTypeSelect.value = property.transaction === "rent" ? "Renting a property" : property.transaction === "sale" ? "Buying a property" : property.type.toLowerCase().includes("land") ? "Land or plots" : "Other enquiry";
+      updateCleaningFields();
+      const messageField = enquiryForm?.querySelector('[name="message"]');
+      if (messageField) messageField.value = "I am interested in " + property.title + " at " + property.location + ". Please contact me with further details and viewing arrangements.";
+      panel.classList.remove("open");
+      document.querySelector("#enquiry")?.scrollIntoView({behavior:"smooth",block:"start"});
+      window.setTimeout(() => messageField?.focus(), 350);
+    });
     panel.classList.add("open");
     panel.querySelector("[data-details-close]")?.focus();
     return;
