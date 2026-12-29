@@ -238,3 +238,58 @@
 @media(max-width:380px){
   .listing-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* PRIME property toolbar palette only */
+.listing-toolbar{
+  background:#f1f5f1;
+  border:1px solid #dfe8e0;
+  border-radius:8px;
+  padding:14px;
+}
+.listing-tab{
+  border-radius:6px;
+  color:#102b3f;
+  background:#fff;
+  border:1px solid #e1e9e2;
+  transition:background .18s,color .18s,border-color .18s;
+}
+.listing-tab.active{
+  background:#102b3f;
+  border-color:#102b3f;
+  color:#fff;
+}
+.listing-tab:not(.active):hover{
+  background:#247b53;
+  border-color:#247b53;
+  color:#fff;
+}
+.listing-search{
+  background:#fff;
+  border:1px solid #d8e3da;
+  border-radius:6px;
+  color:#247b53;
+}
+.listing-search:focus-within{
+  border-color:#247b53;
+  box-shadow:0 0 0 3px #247b5318;
+}
+.listing-search input{
+  color:#102b3f;
+}
+.listing-search input::placeholder{
+  color:#78877e;
+}
+.sort-control{
+  color:#52665b;
+}
+.sort-control select{
+  border:1px solid #d8e3da;
+  border-radius:6px;
+  color:#102b3f;
+  background:#fff;
+}
+.sort-control select:focus{
+  outline:2px solid #247b53;
+  outline-offset:1px;
+}
