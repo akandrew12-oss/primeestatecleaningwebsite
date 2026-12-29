@@ -210,3 +210,11 @@
 @media(max-width:380px){
   .trust-strip{grid-template-columns:1fr}
 }
+
+/* Clear pathways from the PRIME introduction to core services */
+.about-copy>p:not(.eyebrow){max-width:570px;font-size:13px;line-height:1.9;color:var(--muted)}
+.about-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:25px}
+.about-actions a{display:inline-flex;align-items:center;gap:22px;padding:13px 16px;border:1px solid var(--green);color:var(--green);font-size:11px;font-weight:800;transition:background .2s,color .2s}
+.about-actions a:first-child{background:var(--green);color:#fff}
+.about-actions a:hover{background:var(--navy);border-color:var(--navy);color:#fff}
+@media(max-width:700px){.about-actions{gap:9px}.about-actions a{justify-content:space-between;flex:1 1 100%}}
