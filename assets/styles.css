@@ -157,3 +157,56 @@
 /* Make the preferred-location label stand out clearly */
 .hero-search .search-field:nth-child(2) label{color:#176541;font-size:11px;font-weight:900;letter-spacing:1.1px;text-shadow:0 1px 0 #ffffff}
 @media(max-width:700px){.hero-search .search-field:nth-child(2) label{font-size:10px}}
+
+
+/* Premium editorial refinement inspired by modern real-estate agency layouts */
+:root{--gold:#c9ad73}
+.site-header{box-shadow:0 5px 22px #102b3f08}
+.brand-logo{width:196px}
+.hero{min-height:660px;background-position:center 56%}
+.hero-shade{background:linear-gradient(90deg,rgba(7,25,38,.94) 0%,rgba(10,34,49,.76) 48%,rgba(10,34,49,.24) 100%)}
+.hero-inner{padding-top:96px;padding-bottom:118px}
+.hero h1{max-width:780px;font-size:clamp(44px,5.6vw,74px);line-height:1.08;letter-spacing:-2.8px}
+.hero-lede{font-size:17px;max-width:560px}
+.hero-search{border-radius:2px;box-shadow:0 22px 65px #061a2b55}
+.hero-search .search-field{border-radius:0}
+.hero-search button{border-radius:0}
+.quick-links{box-shadow:0 18px 42px #102b3f0b}
+.quick-card{min-height:112px;padding:24px}
+.quick-copy strong{font-size:13px}
+.trust-strip{width:85%;max-width:1320px;margin:0 auto;padding:24px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;border-bottom:1px solid var(--line)}
+.trust-item{display:flex;align-items:center;gap:13px;min-width:0}
+.trust-mark{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #d8e2da;color:var(--green);font:700 10px 'Manrope',sans-serif}
+.trust-item strong,.trust-item small{display:block}
+.trust-item strong{font:700 11px 'Manrope',sans-serif;color:var(--navy)}
+.trust-item small{font-size:10px;color:var(--muted);margin-top:2px}
+.listings-section{padding-top:88px}
+.section-heading h2,.services-heading h2,.about-copy h2,.contact-copy h2{letter-spacing:-1.5px}
+.property-result{border:1px solid #e4e9e5;box-shadow:0 8px 26px #102b3f08;transition:transform .2s,box-shadow .2s}
+.property-result:hover{transform:translateY(-3px);box-shadow:0 16px 35px #102b3f12}
+.property-result-bottom a,.contact-whatsapp,.enquiry-form button{border-radius:0}
+.service-card{transition:transform .2s,box-shadow .2s}
+.service-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px #102b3f0d}
+.service-photo{filter:saturate(.88)}
+.about-section{background:#f5f7f4}
+.about-copy{padding-left:13%;padding-right:13%}
+.enquiry-form{box-shadow:0 15px 45px #102b3f0a}
+@media(max-width:900px){
+  .trust-strip{width:90%;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+}
+@media(max-width:700px){
+  .brand-logo{width:148px}
+  .hero{min-height:680px}
+  .hero-inner{padding-top:70px;padding-bottom:96px}
+  .hero h1{font-size:clamp(39px,10vw,47px);letter-spacing:-1.8px}
+  .hero-lede{font-size:14px}
+  .trust-strip{width:90%;padding:20px 0;gap:16px 10px}
+  .trust-item{gap:9px}
+  .trust-mark{flex-basis:29px;width:29px;height:29px;font-size:9px}
+  .trust-item strong{font-size:10px}
+  .trust-item small{font-size:9px;line-height:1.4}
+  .listings-section{padding-top:62px}
+}
+@media(max-width:380px){
+  .trust-strip{grid-template-columns:1fr}
+}
