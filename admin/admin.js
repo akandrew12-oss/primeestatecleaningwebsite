@@ -3,6 +3,7 @@
   const SUPABASE_URL = "https://dtsptsaqetbzpscjhzki.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_b1OKeUHvXoqxcIVscMReuQ_4ieB9Iqo";
   const PHOTO_BUCKET = "prime-property-photos";
+  const AGENT_PROFILE_PATH = "agent-profile/andrew-kazembe";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const $ = (id) => document.getElementById(id);
   let pendingFactorId = null, enrolment = false, currentUser = null, currentStaffRole = null, currentPhotoPropertyId = null, photoPreviewUrls = [], enquiryRecords = [], propertyRecords = [], viewingRecords = [], dealRecords = [], assignableStaff = [], staffDirectory = [];
@@ -115,7 +116,7 @@
     document.querySelectorAll("[data-tab]").forEach(button=>{const tab=button.dataset.tab;const allowed=tab==="properties"?canViewProperties:tab==="add"?canManageContent:tab==="enquiries"?true:tab==="viewings"?canViewViewings:tab==="deals"||tab==="staff"?isOwner:false;button.classList.toggle("hidden",!allowed);});
     if(!canViewProperties){hide("propertiesView");}
     if(!canManageContent){hide("addView");}
-    if(!isOwner){hide("dealsView");hide("staffView");}
+    if(!isOwner){hide("dealsView");hide("staffView");}else{showAgentPhotoPreview(agentProfilePhotoUrl(true));}
     if(!canViewViewings){hide("viewingsView");}
     await Promise.all([
       canViewProperties?loadProperties():Promise.resolve(),
@@ -389,6 +390,49 @@
     } finally {
       $("uploadPhotos").disabled=false;
     }
+  }
+
+  function agentProfilePhotoUrl(cacheBust=true) {
+    const base=db.storage.from(PHOTO_BUCKET).getPublicUrl(AGENT_PROFILE_PATH).data.publicUrl;
+    return cacheBust ? base+"?v="+Date.now() : base;
+  }
+
+  function showAgentPhotoPreview(url) {
+    const host=$("agentPhotoPreview");
+    if(!host)return;
+    host.replaceChildren();
+    const image=document.createElement("img");
+    image.alt="Andrew Kazembe profile photo";
+    image.src=url;
+    image.onerror=()=>{host.replaceChildren();const initials=document.createElement("span");initials.textContent="AK";host.append(initials);};
+    host.append(image);
+  }
+
+  async function uploadAgentProfilePhoto() {
+    if(currentStaffRole!=="owner"){message("agentPhotoMessage","Only the PRIME Owner can change the agent profile photo.",true);return;}
+    const input=$("agentProfilePhoto"),file=input.files?.[0];
+    if(!file){message("agentPhotoMessage","Choose your picture first.",true);return;}
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<=0||file.size>8*1024*1024){
+      message("agentPhotoMessage","Choose a valid JPG, PNG or WebP image no larger than 8 MB.",true);return;
+    }
+    const button=$("uploadAgentPhoto");button.disabled=true;
+    message("agentPhotoMessage","Uploading your profile picture securely…");
+    try{
+      const {data:{user},error:userError}=await db.auth.getUser();
+      if(userError||!user)throw userError||new Error("Your sign-in has expired. Please sign in again.");
+      const {data:staff,error:staffError}=await db.from("prime_staff").select("role,active").eq("user_id",user.id).maybeSingle();
+      if(staffError)throw staffError;
+      if(!staff?.active||staff.role!=="owner")throw new Error("Only the active PRIME Owner can update this profile photo.");
+      const {error}=await db.storage.from(PHOTO_BUCKET).upload(AGENT_PROFILE_PATH,file,{
+        contentType:file.type,upsert:true,cacheControl:"60"
+      });
+      if(error)throw error;
+      showAgentPhotoPreview(agentProfilePhotoUrl(true));
+      input.value="";
+      message("agentPhotoMessage","Profile photo uploaded successfully. It will appear on public property detail pages.");
+    }catch(error){
+      message("agentPhotoMessage",formatError(error),true);
+    }finally{button.disabled=false;}
   }
 
   async function loadAssignableStaff() {
@@ -962,6 +1006,8 @@
   });
   $("propertyPhotos").addEventListener("change",previewPropertyPhotos);
   $("uploadPhotos").addEventListener("click",uploadPropertyPhotos);
+  $("uploadAgentPhoto").addEventListener("click",uploadAgentProfilePhoto);
+  $("agentProfilePhoto").addEventListener("change",()=>{const file=$("agentProfilePhoto").files?.[0];if(file){if(file.size>8*1024*1024){message("agentPhotoMessage","Image must be no larger than 8 MB.",true);return;}showAgentPhotoPreview(URL.createObjectURL(file));message("agentPhotoMessage","Preview ready. Tap Upload profile photo to publish it.");}});
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab)));
   document.querySelectorAll("[data-quick-tab]").forEach(button=>button.addEventListener("click",()=>{
     activateTab(button.dataset.quickTab);
