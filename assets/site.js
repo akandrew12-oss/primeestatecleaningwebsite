@@ -232,8 +232,9 @@ function showPhotoViewer(viewer,index) {
   viewer.querySelector(".photo-viewer-count").textContent = "Photo " + (safeIndex+1) + " of " + photos.length;
   viewer.classList.add("open");
 }
-function setTransaction(value){
+function setTransaction(value,{preserveType=false}={}){
   selectedTransaction = value;
+  if(heroType && !preserveType) heroType.value = value === "plot" ? "land" : "all";
   document.querySelectorAll("[data-filter]").forEach(tab => tab.classList.toggle("active", tab.dataset.filter === value));
   if(heroTransaction) heroTransaction.value = value;
   renderProperties();
@@ -251,7 +252,7 @@ document.querySelectorAll("[data-area]").forEach(link => link.addEventListener("
 }));
 document.querySelector("#hero-search")?.addEventListener("submit", event => {
   event.preventDefault();
-  setTransaction(heroTransaction?.value || "all");
+  setTransaction(heroTransaction?.value || "all",{preserveType:true});
   if(searchInput) searchInput.value = "";
   document.querySelector("#properties").scrollIntoView({behavior:"smooth"});
 });
