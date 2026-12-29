@@ -118,6 +118,7 @@
       .tabs button{min-height:42px;font-size:12px}
       #appPanel>.panel:has(>.tabs){padding:10px}
     }
+  .agent-photo-upload-row{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.agent-photo-preview{width:112px;height:112px;flex:0 0 112px;border-radius:50%;overflow:hidden;background:#102b3f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;border:3px solid #c9ad73}.agent-photo-preview img{width:100%;height:100%;object-fit:cover}.agent-photo-controls{flex:1;min-width:220px}.agent-photo-controls input{max-width:100%}.agent-photo-controls button{margin-top:10px}.agent-photo-controls p{margin:8px 0 0}@media(max-width:620px){.agent-photo-upload-row{align-items:flex-start}.agent-photo-preview{width:88px;height:88px;flex-basis:88px}}
   </style>
 </head>
 <body>
@@ -221,6 +222,19 @@
       <div id="staffView" class="hidden">
         <div class="row"><h2>Staff access</h2><button id="refreshStaff" type="button" class="light">Refresh</button></div>
         <p class="small">Invite staff when you are ready. Only the Owner can add staff; public registration is closed.</p>
+        <section class="item" id="agentProfilePhotoPanel">
+          <h3>PRIME agent profile photo</h3>
+          <p class="small">Upload your professional profile picture. It will appear on public property detail pages. JPG, PNG or WebP; maximum 8 MB.</p>
+          <div class="agent-photo-upload-row">
+            <div class="agent-photo-preview" id="agentPhotoPreview" aria-label="Current agent photo preview"><span>AK</span></div>
+            <div class="agent-photo-controls">
+              <label for="agentProfilePhoto">Choose your picture</label>
+              <input id="agentProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp">
+              <button id="uploadAgentPhoto" type="button">Upload profile photo</button>
+              <p id="agentPhotoMessage" class="small" aria-live="polite"></p>
+            </div>
+          </div>
+        </section>
         <form id="staffInviteForm" class="item">
           <h3>Invite a staff member</h3>
           <label for="staffName">Staff member name</label><input id="staffName" name="name" type="text" maxlength="100" autocomplete="name" required>
@@ -294,7 +308,7 @@
     script.onload=function(){
       if(!window.supabase||!window.supabase.createClient){load(index+1);return;}
       var app=document.createElement("script");
-      app.src="./admin.js?v=186";
+      app.src="./admin.js?v=187";
       app.onerror=function(){
         var box=document.getElementById("loginMessage");
         if(box){box.className="notice error";box.textContent="PRIME sign-in could not load. Please reload the page or contact support.";}
