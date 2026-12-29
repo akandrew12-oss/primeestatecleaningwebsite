@@ -123,6 +123,17 @@ list?.addEventListener("click", event => {
       panel.setAttribute("aria-labelledby","property-details-title");
       document.body.appendChild(panel);
       panel.addEventListener("click", e => {
+        const similarCard = e.target.closest(".property-similar-card[data-property-details]");
+        if (similarCard) {
+          const proxy = document.createElement("button");
+          proxy.type = "button";
+          proxy.hidden = true;
+          proxy.dataset.propertyDetails = similarCard.dataset.propertyDetails;
+          list.appendChild(proxy);
+          proxy.click();
+          proxy.remove();
+          return;
+        }
         if (e.target === panel || e.target.closest("[data-details-close]")) panel.classList.remove("open");
         const photoButton = e.target.closest("[data-details-photo]");
         if (photoButton) {
