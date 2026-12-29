@@ -14,12 +14,17 @@ revoke execute on function public.enforce_prime_property_photo_limit()
   from public, anon, authenticated;
 
 -- These helpers are required by authenticated RLS policies, but anonymous
--- callers do not need to invoke them directly.
+-- callers do not need to invoke them directly. Explicitly grant authenticated
+-- execution after revoking PUBLIC so RLS policies continue to evaluate.
 revoke execute on function public.is_prime_content_admin()
   from public, anon;
+grant execute on function public.is_prime_content_admin()
+  to authenticated;
 
 revoke execute on function public.is_prime_owner()
   from public, anon;
+grant execute on function public.is_prime_owner()
+  to authenticated;
 
 -- is_prime_staff() intentionally retains anon execution because the public
 -- published-property and published-photo policies call it.
