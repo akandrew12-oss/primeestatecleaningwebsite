@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://akandrew12-oss.github.io/primeestatecleaningwebsite./sitemap.xml
+Sitemap: https://akandrew12-oss.github.io/primeestatecleaningwebsite/sitemap.xml
