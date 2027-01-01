@@ -183,6 +183,9 @@
   </section>
   <section id="appPanel" class="hidden">
     <div class="panel row"><div><h1>PRIME Dashboard</h1><p id="signedInAs" class="small"></p></div><button id="signOut" class="light">Sign out</button></div>
+    <div class="panel dashboard-navigation">
+      <nav class="tabs" aria-label="Dashboard sections"><button class="active" data-tab="properties">Properties</button><button class="light" data-tab="enquiries">Enquiries</button><button class="light" data-tab="viewings">Viewings</button><button class="light" data-tab="deals">Completed deals</button><button class="light" data-tab="add">Add property</button><button class="light hidden" data-tab="staff">Staff access</button></nav>
+    </div>
     <div class="grid dashboard-summary">
       <div class="panel"><div class="small">Properties</div><div class="stat" id="propertyCount">—</div></div>
       <div class="panel"><div class="small">Customer enquiries</div><div class="stat" id="enquiryCount">—</div></div>
@@ -212,9 +215,7 @@
       <div class="item"><div class="row"><div><h3>Enquiries awaiting a response</h3><p class="small">Oldest new enquiries from the latest 100 records.</p></div><button id="openPriorityEnquiries" type="button" class="light">Open enquiry inbox</button></div><div id="enquiryPriorityList" aria-live="polite"></div></div>
     </section>
 
-    <div class="panel">
-      <nav class="tabs" aria-label="Dashboard sections"><button class="active" data-tab="properties">Properties</button><button class="light" data-tab="enquiries">Enquiries</button><button class="light" data-tab="viewings">Viewings</button><button class="light" data-tab="deals">Completed deals</button><button class="light" data-tab="add">Add property</button><button class="light hidden" data-tab="staff">Staff access</button></nav>
-      <div id="propertiesView"><div class="row"><h2>Property listings</h2><button id="refreshProperties" class="light">Refresh</button></div><div class="grid" style="margin:14px 0"><div><label for="propertySearch">Search properties</label><input id="propertySearch" type="search" placeholder="Title, location or description"></div><div><label for="propertyStatusFilter">Publishing status</label><select id="propertyStatusFilter"><option value="all">All listings</option><option value="published">Published</option><option value="draft">Drafts</option></select></div><div><label for="propertyTransactionFilter">Listing type</label><select id="propertyTransactionFilter"><option value="all">Sale and rent</option><option value="sale">For sale</option><option value="rent">For rent</option></select></div></div><p id="propertyFilterSummary" class="small" aria-live="polite"></p><div id="propertiesList"></div></div>
+    <div class="panel"><div id="propertiesView"><div class="row"><h2>Property listings</h2><button id="refreshProperties" class="light">Refresh</button></div><div class="grid" style="margin:14px 0"><div><label for="propertySearch">Search properties</label><input id="propertySearch" type="search" placeholder="Title, location or description"></div><div><label for="propertyStatusFilter">Publishing status</label><select id="propertyStatusFilter"><option value="all">All listings</option><option value="published">Published</option><option value="draft">Drafts</option></select></div><div><label for="propertyTransactionFilter">Listing type</label><select id="propertyTransactionFilter"><option value="all">Sale and rent</option><option value="sale">For sale</option><option value="rent">For rent</option></select></div></div><p id="propertyFilterSummary" class="small" aria-live="polite"></p><div id="propertiesList"></div></div>
       <div id="enquiriesView" class="hidden"><div class="row"><h2>Customer enquiries</h2><button id="refreshEnquiries" class="light">Refresh</button></div>
         <section class="item"><h2>Record a WhatsApp enquiry</h2><p class="small">Use this form to save a message received in your WhatsApp Business app into the PRIME dashboard. This is a manual record; it does not import messages automatically.</p>
           <form id="whatsappEnquiryForm">
