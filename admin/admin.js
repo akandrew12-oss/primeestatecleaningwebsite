@@ -113,7 +113,7 @@
     hide("loginPanel");hide("mfaPanel");show("appPanel");
     $("dealDate").value=localDateKey();
     const isOwner=staff.role==="owner", canManageContent=["owner","website_admin"].includes(staff.role), canViewProperties=["owner","website_admin","property_agent"].includes(staff.role), canViewViewings=["owner","website_admin","property_agent"].includes(staff.role);
-    document.querySelectorAll("[data-tab]").forEach(button=>{const tab=button.dataset.tab;const allowed=tab==="properties"?canViewProperties:tab==="add"?canManageContent:tab==="enquiries"?true:tab==="viewings"?canViewViewings:tab==="deals"||tab==="staff"?isOwner:false;button.classList.toggle("hidden",!allowed);});
+    document.querySelectorAll("[data-tab]").forEach(button=>{const tab=button.dataset.tab;const allowed=tab==="properties"?canViewProperties:tab==="add"?canManageContent:tab==="enquiries"?true:tab==="viewings"?canViewViewings:tab==="deals"||tab==="staff"||tab==="statistics"?isOwner:false;button.classList.toggle("hidden",!allowed);});
     if(!canViewProperties){hide("propertiesView");}
     if(!canManageContent){hide("addView");}
     if(!isOwner){hide("dealsView");hide("staffView");}else{showAgentPhotoPreview(agentProfilePhotoUrl(true));}
@@ -960,7 +960,7 @@
   });
 
   function activateTab(tab) {
-    ["properties","enquiries","viewings","deals","add","staff"].forEach(t=>{ $(t+"View").classList.toggle("hidden",t!==tab); });
+    ["properties","enquiries","viewings","deals","add","staff","statistics"].forEach(t=>{ $(t+"View").classList.toggle("hidden",t!==tab); });
     document.querySelectorAll("[data-tab]").forEach(b=>{
       const selected=b.dataset.tab===tab;
       b.classList.toggle("active",selected);
