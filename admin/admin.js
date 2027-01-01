@@ -123,6 +123,7 @@
       loadEnquiries(),
       canViewViewings?loadViewings().catch(error=>{ $("viewingCount").textContent="—"; message("viewingMessage","Viewing records could not be loaded: "+formatError(error),true); console.error(error); }):Promise.resolve(),
       isOwner?loadDeals().catch(error=>{message("dealMessage","Completed deals could not be loaded: "+formatError(error),true); console.error(error);}):Promise.resolve(),
+      isOwner?loadWebsiteAnalytics().catch(error=>{message("websiteAnalyticsNote","Website statistics could not be loaded: "+formatError(error),true); console.error(error);}):Promise.resolve(),
       ["owner","website_admin"].includes(staff.role)?loadAssignableStaff():Promise.resolve()
     ]);
     const firstTab=canManageContent||canViewProperties?"properties":"enquiries";activateTab(firstTab);
@@ -133,6 +134,32 @@
     return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   }
 
+  async function loadWebsiteAnalytics() {
+    const host=$("websiteAnalyticsMetrics"), pages=$("websiteTopPages"), note=$("websiteAnalyticsNote");
+    if(!host||!pages||!note) return;
+    note.textContent="Loading website statistics…";
+    const {data,error}=await db.rpc("get_prime_website_analytics");
+    if(error) throw error;
+    const stats=data||{};
+    host.replaceChildren();
+    [["Total page views",Number(stats.total_views||0)],["Unique visitors",Number(stats.unique_visitors||0)],["Page views · last 30 days",Number(stats.views_30_days||0)],["Visitors · last 30 days",Number(stats.visitors_30_days||0)]].forEach(([label,value])=>{
+      const card=document.createElement("div");card.className="item";
+      const title=document.createElement("div");title.className="small";title.textContent=label;
+      const count=document.createElement("div");count.className="stat";count.textContent=Number(value).toLocaleString();
+      card.append(title,count);host.append(card);
+    });
+    pages.replaceChildren();
+    const heading=document.createElement("h3");heading.textContent="Most viewed pages · last 30 days";pages.append(heading);
+    const top=Array.isArray(stats.top_pages)?stats.top_pages:[];
+    if(!top.length){const empty=document.createElement("p");empty.className="small";empty.textContent="No public page views have been recorded yet. Statistics will appear after visitors use the website.";pages.append(empty);}
+    top.forEach(item=>{
+      const row=document.createElement("div");row.className="row item";
+      const path=document.createElement("strong");path.textContent=item.page_path||"Website page";
+      const views=document.createElement("span");views.className="stat";views.style.fontSize="20px";views.textContent=Number(item.views||0).toLocaleString();
+      row.append(path,views);pages.append(row);
+    });
+    note.textContent="Statistics update as public pages are visited. Repeat views of the same page within 30 minutes in one browser session are counted once. Visitor counts use a random browser identifier, not names or contact details.";
+  }
   function renderDailyActivity() {
     const today=localDateKey();
     const todaysEnquiries=enquiryRecords.filter(e=>localDateKey(e.created_at)===today);
@@ -1043,6 +1070,7 @@
 
   $("dealSearch").addEventListener("input",renderDeals);
   $("dealFilter").addEventListener("change",renderDeals);
+  $("refreshWebsiteAnalytics").addEventListener("click",()=>loadWebsiteAnalytics().catch(e=>message("websiteAnalyticsNote","Website statistics could not be loaded: "+formatError(e),true)));
   $("refreshActivity").addEventListener("click",async()=>{try{await Promise.all([loadEnquiries(),loadViewings()]);}catch(e){alert(formatError(e));}});
   $("cancelViewingEdit").addEventListener("click",()=>{
     const form=$("viewingForm");form.reset();delete form.dataset.editId;

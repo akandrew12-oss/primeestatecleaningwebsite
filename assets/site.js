@@ -412,3 +412,27 @@ enquiryForm?.addEventListener("submit", async event => {
     enquiryFeedback.className = "enquiry-feedback error";
   } finally { submit.disabled = false; }
 });
+
+// PRIME first-party page-view analytics. No names, phone numbers or full referrer URLs are collected.
+(() => {
+  function analyticsId(key, persistent) {
+    try {
+      let value=(persistent?localStorage:sessionStorage).getItem(key);
+      if(!value){value=(crypto.randomUUID?crypto.randomUUID():("xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16);})));
+        (persistent?localStorage:sessionStorage).setItem(key,value);
+      }
+      return value;
+    } catch (_) { return crypto.randomUUID?crypto.randomUUID():"visitor-"+Date.now()+"-"+Math.random().toString(16).slice(2); }
+  }
+  const visitorId=analyticsId("prime_analytics_visitor",true);
+  const sessionId=analyticsId("prime_analytics_session",false);
+  const pagePath=(window.location.pathname||"/").slice(0,300);
+  let referrerHost=null;
+  try { if(document.referrer) referrerHost=new URL(document.referrer).hostname.slice(0,180); } catch (_) {}
+  fetch(PRIME_SUPABASE_URL+"/rest/v1/rpc/record_prime_website_view",{
+    method:"POST",
+    headers:{"apikey":PRIME_SUPABASE_KEY,"Authorization":"Bearer "+PRIME_SUPABASE_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify({p_visitor_id:visitorId,p_session_id:sessionId,p_page_path:pagePath,p_referrer_host:referrerHost}),
+    keepalive:true
+  }).catch(()=>{});
+})();

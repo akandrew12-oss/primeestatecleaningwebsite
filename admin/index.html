@@ -158,6 +158,12 @@
       <div class="panel"><div class="small">Customer enquiries</div><div class="stat" id="enquiryCount">—</div></div>
       <span id="viewingCount" class="hidden" aria-hidden="true">—</span>
     </div>
+    <section class="panel dashboard-extra" id="websiteAnalyticsPanel" aria-labelledby="websiteAnalyticsHeading">
+      <div class="row"><div><h2 id="websiteAnalyticsHeading">Website performance</h2><p class="small">Public website traffic · owner view only</p></div><button id="refreshWebsiteAnalytics" type="button" class="light">Refresh statistics</button></div>
+      <div id="websiteAnalyticsMetrics" class="grid" aria-live="polite"></div>
+      <div id="websiteTopPages"></div>
+      <p id="websiteAnalyticsNote" class="small" aria-live="polite">Statistics will appear after the analytics database migration is applied and visitors use the public website.</p>
+    </section>
     <div class="grid secondary-stats">
       <div class="panel"><div class="small">New enquiries</div><div class="stat" id="newEnquiryCount">—</div></div>
       <div class="panel"><div class="small">Contacted</div><div class="stat" id="contactedEnquiryCount">—</div></div>
@@ -308,7 +314,7 @@
     script.onload=function(){
       if(!window.supabase||!window.supabase.createClient){load(index+1);return;}
       var app=document.createElement("script");
-      app.src="./admin.js?v=187";
+      app.src="./admin.js?v=188";
       app.onerror=function(){
         var box=document.getElementById("loginMessage");
         if(box){box.className="notice error";box.textContent="PRIME sign-in could not load. Please reload the page or contact support.";}
