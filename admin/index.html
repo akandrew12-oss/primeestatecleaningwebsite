@@ -52,6 +52,28 @@
     button.secondary{background:#102b3f}
     .quick-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
     .quick-actions button{margin:0;width:100%;text-align:left}
+    /* Compact owner website traffic panel */
+    #websiteAnalyticsPanel{padding:13px 16px;margin-bottom:12px}
+    #websiteAnalyticsPanel h2{font-size:16px;margin:0}
+    #websiteAnalyticsPanel .row{gap:8px}
+    #websiteAnalyticsPanel .row>div:first-child p{margin:2px 0 0;font-size:11px;line-height:1.3}
+    #websiteAnalyticsPanel button{min-height:34px;padding:7px 11px;margin:0;font-size:12px}
+    #websiteAnalyticsMetrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
+    #websiteAnalyticsMetrics .item{padding:8px 9px;margin:0;border-radius:9px;min-width:0}
+    #websiteAnalyticsMetrics .small{font-size:10px;line-height:1.25}
+    #websiteAnalyticsMetrics .stat{font-size:21px;line-height:1.2;margin-top:3px}
+    #websiteTopPages h3{font-size:12px;margin:9px 0 5px}
+    #websiteTopPages .item{padding:7px 9px;margin:4px 0;border-radius:8px;font-size:12px}
+    #websiteTopPages .stat{font-size:16px!important;margin:0}
+    #websiteAnalyticsNote{font-size:10px;line-height:1.3;margin:7px 0 0}
+    @media(max-width:620px){
+      #websiteAnalyticsPanel{padding:11px 12px}
+      #websiteAnalyticsMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+      #websiteAnalyticsMetrics .item{padding:7px 8px}
+      #websiteAnalyticsMetrics .stat{font-size:19px}
+      #websiteAnalyticsPanel .row{align-items:center}
+      #websiteAnalyticsPanel button{font-size:11px;padding:6px 8px}
+    }
     .secondary-stats{display:none!important}
     .dashboard-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .dashboard-summary>.panel{min-height:82px;padding:15px 18px;margin-bottom:12px}
